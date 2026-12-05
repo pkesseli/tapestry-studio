@@ -31,3 +31,6 @@ spikes/draft-final/results/compare-summary.md
 
 # Results of pnpm model-check
 model-check-out/
+
+# ACE-Step writes progress estimates to ./.cache when the model server runs it from the repository.
+.cache/
