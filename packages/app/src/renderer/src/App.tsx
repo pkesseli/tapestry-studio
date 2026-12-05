@@ -14,7 +14,7 @@ export function App() {
 
   return (
     <div className="app">
-      <PracticeBand />
+      {state?.practice && <PracticeBand />}
       <TopBar projectName={state?.projectName ?? ''} />
       {state ? (
         <WriteSection initial={state} />

@@ -19,7 +19,9 @@
     "test:e2e": "pnpm --filter @tapestry/app test:e2e",
     "check": "node scripts/check-file-size.mjs && node scripts/check-deps.mjs",
     "verify": "pnpm format:check && pnpm check && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
-    "tapestry": "tsx packages/cli/src/index.ts"
+    "tapestry": "tsx packages/cli/src/index.ts",
+    "model-server": "tsx packages/model-server/src/main.ts",
+    "model-check": "tsx packages/model-server/src/check.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

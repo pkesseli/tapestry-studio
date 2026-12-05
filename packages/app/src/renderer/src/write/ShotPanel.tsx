@@ -245,7 +245,7 @@ export function ShotPanel({
 
       {shot.state === 'not-made' && (
         <div className="tiny muted">
-          Free in practice mode · about {Math.max(1, Math.round(shot.durationSeconds / 5))} minute
+          Free to make · about {Math.max(1, Math.round(shot.durationSeconds / 5))} minute
         </div>
       )}
     </div>

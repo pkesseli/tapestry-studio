@@ -3,8 +3,10 @@
  * loader, and the mock provider used in development and tests (see doc/readme/providers.md).
  */
 export * from './limits';
-export { gradientPng, placeholderVideo, tonedWav } from './mock/media';
+export { gradientPng, hashString, placeholderVideo, tonedWav } from './mock/media';
 export * from './mock/mock-provider';
 export * from './plugins';
 export * from './registry';
+export * from './remote/protocol';
+export * from './remote/remote-provider';
 export * from './types';

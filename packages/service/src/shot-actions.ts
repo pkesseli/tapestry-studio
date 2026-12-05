@@ -13,6 +13,8 @@ export interface ActionContext {
   manifest(providerId: string): ProviderManifest;
   /** Provider used for a new shot. */
   providerId: string;
+  /** Model to ask it for, if any. */
+  model?: string;
   /** A seed for a new take. */
   newSeed(): number;
 }
@@ -41,6 +43,7 @@ export async function startShot(
     manifest,
     quality,
     seed: context.newSeed(),
+    ...(context.model !== undefined && { model: context.model }),
   });
   await context.production.start(request, manifest, { targetId: shotId });
 }

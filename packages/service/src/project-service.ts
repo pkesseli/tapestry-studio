@@ -42,6 +42,8 @@ export interface StudioState {
   takes: ShotTake[];
   /** Where the user was working last: the scene, the cursor and which acts are folded. */
   workspace: Workspace;
+  /** True while only the mock provider makes things: everything made is a sample, not the film. */
+  practice: boolean;
 }
 
 /** Options for creating a project that does not exist yet. */
@@ -54,6 +56,8 @@ export interface OpenOptions {
   registry?: ProviderRegistry;
   /** Provider that "make this shot" uses. Default: `mock`. */
   providerId?: string;
+  /** Model name to ask that provider for, when it offers more than one. */
+  model?: string;
   /** Queue settings, for example a faster clock in tests. */
   queue?: Partial<QueueOptions>;
   /** Random numbers in [0, 1) for seeds; tests inject a fixed one. */
@@ -161,6 +165,7 @@ export class ProjectService {
       clips: clipsOf(this.data),
       takes: takesOf(this.data),
       workspace: this.workspace,
+      practice: (this.options.providerId ?? 'mock') === 'mock',
     };
   }
 
@@ -332,6 +337,7 @@ export class ProjectService {
       production: this.production,
       manifest: (providerId) => this.manifest(providerId),
       providerId: this.options.providerId ?? 'mock',
+      ...(this.options.model !== undefined && { model: this.options.model }),
       newSeed: () => this.newSeed(),
     };
   }

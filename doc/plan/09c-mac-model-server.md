@@ -1,0 +1,109 @@
+# 09c — Models on the Mac, used from the development laptop
+
+## Needs human
+- On the Mac: turn on **Remote Login** (System Settings → General → Sharing), keep it on power, and decide when the Mac
+  may be used (it is a shared computer; the server only works while you run it).
+- Accept model licences if a model must be re-downloaded (rules as in `spikes/README.md`).
+
+## Goal
+Run the chosen models on the Mac (M4 Pro, 48 GB) behind a small token-protected HTTP server, and use them from the
+Windows laptop: the app makes drafts and finals there and shows the footage here.
+
+## Already built and tested (on Windows, with a fake model)
+- `packages/model-server`: the server. One job at a time, jobs kept on disk, restart safe, timeouts, cancel, no shell,
+  token on every call, listens on `127.0.0.1` unless told otherwise. `--fake` makes placeholder media.
+- The `mac` provider in `packages/providers/src/remote/` (protocol in `protocol.ts`); it passes the provider contract
+  against the real server over HTTP.
+- App: with `TAPESTRY_MODEL_SERVER_URL` set it uses the server instead of practice mode (`app/src/main/engine.ts`).
+- `pnpm model-server` and `pnpm model-check` (health, and `--make video-draft|video-final|image|speech|music`).
+- Runners for the real models in `models.ts` and `h3.ts`, written from `spikes/mac/INSTALL-LOG.md`.
+  **Every real command is UNVERIFIED** until run once on the Mac. That is the work of this plan.
+
+| Runner | Model | Expected time | Notes |
+|---|---|---|---|
+| `ltx-draft` | LTX 2.3 distilled int4, stage 1 (`ltx_stage.py`) | about 70 s | 416x224 preview |
+| `ltx-final` | LTX 2.3 distilled int4, full | about 170 s | 832x448, same seed starts like the draft |
+| `h3-r2v` | MiniMax H3 turbo with reference pictures | 15 to 18 min | only with `--model minimax-h3-r2v`; licence: see providers.md |
+| `flux2-klein` | FLUX.2 klein 4B (mflux) | about 30 s | |
+| `kokoro` | Kokoro 82M (mlx-audio) | seconds | voice in `extras.mac.voice` |
+| `ace-step` | ACE-Step 1.5 turbo, 1.7B planner | about 40 s | **needs the script in step 4** |
+
+## Steps for the Mac session (loop until each works)
+
+Read `AGENTS.md`, this file and `spikes/mac/INSTALL-LOG.md`. The installs from the spike should still be under
+`~/tapestry-spikes/`; check what exists before downloading anything. Same rules as the spike: local only, spend nothing,
+downloaded code and weights are untrusted (never run them from inside this repository, no `curl | sh`, no `sudo`),
+ask the human before downloads over 20 GB or anything needing a login or licence acceptance.
+
+1. **Set up and prove the plumbing.**
+   ```sh
+   brew install node pnpm ffmpeg          # Node 24 or newer
+   git pull && pnpm install --frozen-lockfile
+   pnpm verify                            # should pass on macOS as it does in CI
+   pnpm model-server --fake &             # then, with the token it points to:
+   pnpm model-check --token "$(cat ~/.tapestry-server/token)" --make video-draft
+   kill %1
+   ```
+2. **Real server, health first.** `pnpm model-server` lists each runner as ready or says which file is missing. Fix the
+   paths in `models.ts`, `h3.ts` (or reinstall into `~/tapestry-spikes/`) until the installed models are ready.
+3. **One runner at a time**, with the server running and a second terminal:
+   ```sh
+   T="$(cat ~/.tapestry-server/token)"
+   pnpm model-check --token "$T" --make speech --prompt "Is anyone there?"
+   pnpm model-check --token "$T" --make image --prompt "A ferry deck at dawn"
+   pnpm model-check --token "$T" --make video-draft
+   pnpm model-check --token "$T" --make video-final
+   pnpm model-check --token "$T" --make video-final --model minimax-h3-r2v \
+     --ref spikes/draft-final/inputs/maria.png --prompt "Maria looks out at the sea at night"
+   ```
+   When one fails, read `~/.tapestry-server/jobs/<id>/log.txt`, fix the command builder (and its test in
+   `models.test.ts`), restart the server, and run it again. Look at or listen to every result. Compare the draft and the
+   final of the same prompt and seed: framing and movement should match. If they do not, say so here (the app assumes
+   they do) and check whether the final should resume from the draft's latent (`ltx_stage.py final`).
+4. **Music runner.** Write `packages/model-server/mac/acestep_generate.py`, adapted from
+   `spikes/mac/scripts/acestep_cue.py`: arguments `--prompt` (free text caption), `--seconds`, `--seed`, `--lyrics`
+   (optional) and `--out` (wav), turbo music model with the 1.7B planner. Follow the Python rules in `AGENTS.md`. Limit
+   MLX's buffer cache if you can (`mx.set_cache_limit`, untested): the spike saw a 46 GB footprint.
+   Then `pnpm model-check --token "$T" --make music --prompt "Tense low strings, slowly building"`.
+5. **Memory and sleep.** Run `ltx-final` twice in a row and watch memory (Activity Monitor). Start the server for real
+   use with `caffeinate -is pnpm model-server` so the Mac stays awake while it is plugged in and the server runs.
+6. **Let the laptop reach it** (human): Remote Login on; note the Mac's name (`scutil --get LocalHostName`, giving
+   `<name>.local`) and user name (`whoami`). The server keeps listening on `127.0.0.1`: the laptop uses an SSH tunnel,
+   so nothing is exposed to the network and the token never travels unencrypted.
+7. **Record and push.** Update the table above with measured times and anything surprising, mark runners that work,
+   update `doc/readme/providers.md` where a fact changed, and commit in small steps (rules in `spikes/README.md`:
+   title at most 50 characters, body wrapped at 72, your session's attribution trailer). Push when the human says so.
+
+## Using it from the Windows laptop (after step 6)
+```powershell
+ssh -N -L 8765:127.0.0.1:8765 <user>@<mac-name>.local          # leave this terminal open
+```
+In a second terminal, in the repository (copy the token from `~/.tapestry-server/token` on the Mac):
+```powershell
+git pull
+$env:TAPESTRY_MODEL_SERVER_TOKEN = "<token>"
+pnpm model-check                      # lists the models the Mac offers
+pnpm model-check --make speech        # one quick real result into model-check-out/
+$env:TAPESTRY_MODEL_SERVER_URL = "http://127.0.0.1:8765"
+pnpm dev                              # the app now makes drafts and finals on the Mac
+```
+(With the conda toolchain, run `pnpm` as `conda run -n tapestry-studio pnpm ...`.) Optional:
+`TAPESTRY_VIDEO_MODEL=minimax-h3-r2v` sends video to MiniMax; it needs people with reference pictures, which the app can
+only add after plan 07.
+
+Without SSH, Tailscale works too (start the server with `--host <tailscale address>`). Binding to the home network
+(`--host 0.0.0.0`) sends the token over plain HTTP; only do that on a network you trust, and never forward the port on
+the router.
+
+## Acceptance
+- From the laptop through the tunnel: `pnpm model-check` shows the runners ready, and in the app a draft of a Demo Film
+  shot is made on the Mac, accepted, and its final made, both playing in the shot panel, after an app restart too.
+- `speech`, `image` and `music` each produce a real result through `model-check`.
+- A job stopped by closing the laptop's connection is still there when it reconnects.
+
+## Not in this plan
+Settings screens and keychain storage of the token (plan 12), reference pictures in the app (plan 07), MiniMax in the
+app without them, running the server as a background service.
+
+## On completion
+Move the measured facts to `providers.md`, keep the server's behaviour in its module docs, remove this file.

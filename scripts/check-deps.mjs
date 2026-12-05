@@ -14,6 +14,7 @@ export const ALLOWED_INTERNAL = {
   media: ['core'],
   'fs-node': ['core'],
   service: ['core', 'script', 'queue', 'providers'],
+  'model-server': ['core', 'providers', 'queue'],
   cli: ['core', 'queue', 'providers', 'media', 'script', 'fs-node', 'service'],
   app: ['core', 'queue', 'providers', 'media', 'script', 'fs-node', 'service'],
 };

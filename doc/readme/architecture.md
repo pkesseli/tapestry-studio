@@ -32,6 +32,8 @@ fs-node     Node.js FsPort implementation (atomic disk writes). Depends on core.
 service     application use cases over a project folder (open, edit script, add entities, ...). UI-free; the
             single API the Electron main process, the CLI and a future remote client call. It owns the generation queue of
             the open project (the queue is the only writer of job and artifact files). Depends on core, script, queue, providers.
+model-server  runs local models on another computer behind a token-protected HTTP service (plan 09c); the app
+              uses it through the `mac` provider. Depends on core, providers, queue.
 script      screenplay/lyrics parsing, entity detection. Depends on core.
 app         Electron main process (thin IPC over `service`) + React renderer. Depends on all of the above.
 ```

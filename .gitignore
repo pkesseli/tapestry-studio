@@ -28,3 +28,6 @@ spikes/incoming/
 spikes/draft-final/results/ratings/
 spikes/draft-final/results/compare/
 spikes/draft-final/results/compare-summary.md
+
+# Results of pnpm model-check
+model-check-out/

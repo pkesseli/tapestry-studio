@@ -1,5 +1,9 @@
 # 11 — ComfyUI provider (local or remote server)
 
+## Note
+The Mac models run through the model server of plan 09c, not ComfyUI. Revisit whether ComfyUI is still needed (for
+Windows or Linux with a GPU, or for workflows) before starting this plan.
+
 ## Goal
 First real provider: drive any ComfyUI server (local, LAN or hosted) with workflow templates the app ships and users
 can add — without the user ever seeing a node graph.

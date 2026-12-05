@@ -60,6 +60,12 @@ and 24 fps unless noted. Quality was judged by the agent from frames and, for th
 - **Licences**: MiniMax H3 terms are disputed between sources (region limits); a human read and approved them for
   testing only. Check again before shipping or recommending it. F5-TTS and MusicGen weights are non-commercial.
 
+## Models on a second computer
+
+`packages/model-server` runs local models on the Mac; the `mac` provider sends it work over HTTP (protocol in
+`packages/providers/src/remote/protocol.ts`). Reach it through an SSH tunnel; it listens on `127.0.0.1` by default and
+every call needs a token. One job runs at a time because one model fills the memory. See plan 09c.
+
 ## Rules for adding a provider
 
 1. Manifest includes license/terms URL; app shows it before first use.

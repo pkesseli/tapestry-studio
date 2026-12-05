@@ -309,6 +309,18 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/model-server:
+    dependencies:
+      '@tapestry/core':
+        specifier: workspace:*
+        version: link:../core
+      '@tapestry/providers':
+        specifier: workspace:*
+        version: link:../providers
+      '@tapestry/queue':
+        specifier: workspace:*
+        version: link:../queue
+
   packages/providers:
     dependencies:
       '@tapestry/core':
