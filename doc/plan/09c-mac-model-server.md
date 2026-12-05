@@ -19,14 +19,17 @@ Windows laptop: the app makes drafts and finals there and shows the footage here
 - Runners for the real models in `models.ts` and `h3.ts`, written from `spikes/mac/INSTALL-LOG.md`.
   **Every real command is UNVERIFIED** until run once on the Mac. That is the work of this plan.
 
-| Runner | Model | Expected time | Notes |
+| Runner | Model | Measured on the Mac (2026-12-06) | Notes |
 |---|---|---|---|
-| `ltx-draft` | LTX 2.3 distilled int4, stage 1 (`ltx_stage.py`) | about 70 s | 416x224 preview |
-| `ltx-final` | LTX 2.3 distilled int4, full | about 170 s | 832x448, same seed starts like the draft |
-| `h3-r2v` | MiniMax H3 turbo with reference pictures | 15 to 18 min | only with `--model minimax-h3-r2v`; licence: see providers.md |
-| `flux2-klein` | FLUX.2 klein 4B (mflux) | about 30 s | |
-| `kokoro` | Kokoro 82M (mlx-audio) | seconds | voice in `extras.mac.voice` |
-| `ace-step` | ACE-Step 1.5 turbo, 1.7B planner | about 40 s | **needs the script in step 4** |
+| `ltx-draft` | LTX 2.3 distilled int4, stage 1 (`ltx_stage.py`) | works, 78 s | 416x224 preview |
+| `ltx-final` | LTX 2.3 distilled int4, full | works, 165 to 168 s | 832x448 (480 snaps to 448); framing and movement match the draft |
+| `h3-r2v` | MiniMax H3 turbo with reference pictures | works, 869 s | only with `--model minimax-h3-r2v`; Maria stayed recognisable; licence: see providers.md |
+| `flux2-klein` | FLUX.2 klein 4B (mflux) | works, 33 s | |
+| `kokoro` | Kokoro 82M (mlx-audio) | works, 9 s | voice in `extras.mac.voice`; needs spaCy's `en_core_web_sm` (INSTALL-LOG) |
+| `ace-step` | ACE-Step 1.5 turbo, 1.7B planner | works, 51 s for 30 s | `packages/model-server/mac/acestep_generate.py`; 34 GB peak with the cache capped |
+
+Steps 1 to 5 are done on the Mac (2026-12-06). Open: step 6 (Remote Login, human) and the acceptance checks from the
+laptop. The server prints the Mac's address when it starts.
 
 ## Steps for the Mac session (loop until each works)
 

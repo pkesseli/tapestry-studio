@@ -48,7 +48,7 @@ and 24 fps unless noted. Quality was judged by the agent from frames and, for th
 | FLUX.2 klein 4B 4-bit (mflux), image | 26 s per 1024 px image | 12.5 GB | Reference images and looks. |
 | Kokoro 82M (mlx-audio), speech | about 3 s per line | under 7 GB | Clean and accurate. |
 | F5-TTS (MLX), voice cloning | 17 to 26 s per line | about 2.6 GB | Recognisable, not identical; weights non-commercial. Needs mlx below 0.23. |
-| ACE-Step 1.5 (MIT), music | 34 to 46 s per 30 s piece (1.7B planner); xl 110 to 124 s | 46 to 48 GB footprint, mostly MLX's buffer cache (xl 58 GB); the cache can be limited | Rated 3.7 of 5 with the 1.7B planner, 2.6 without it; the slower sft and large xl variants were not clearly better. The tense cue often missed its mood. |
+| ACE-Step 1.5 (MIT), music | 34 to 46 s per 30 s piece (1.7B planner); xl 110 to 124 s | 46 to 48 GB footprint unlimited (xl 58 GB); 34 GB with MLX's cache capped at 4 GB, 31 GB at 0 | Rated 3.7 of 5 with the 1.7B planner, 2.6 without it; the slower sft and large xl variants were not clearly better. The tense cue often missed its mood. |
 | MusicGen small and medium, music | 82 s for 30 s | 5.9 GB | Rated 2.5 to 2.8, no vocals, non-commercial weights: not recommended. |
 | Real-ESRGAN 2x (MPS) | about 18 s | 2.6 GB | Sharpens only; visibly softer than a direct render. |
 
@@ -65,6 +65,17 @@ and 24 fps unless noted. Quality was judged by the agent from frames and, for th
 `packages/model-server` runs local models on the Mac; the `mac` provider sends it work over HTTP (protocol in
 `packages/providers/src/remote/protocol.ts`). Reach it through an SSH tunnel; it listens on `127.0.0.1` by default and
 every call needs a token. One job runs at a time because one model fills the memory. See plan 09c.
+
+Runners measured through the server on the Mac, 2026-12-06 (`pnpm model-check`, wall time per job, models on disk):
+speech 9 s, image 33 s, video draft 78 s, video final 165 to 168 s, music 51 s for 30 s, MiniMax H3 with one reference
+picture 869 s. Two finals in a row: free memory never below 78 %, no swap, identical bytes.
+
+- **LTX sizes snap to 64** in the two-stage pipeline: 832x480 is rendered as 832x448, the draft as 416x224.
+- **Draft and final match** in framing and movement for the same prompt and seed. A final resumed from the draft's
+  saved latent (`spikes/mac/scripts/ltx_stage.py final`) is identical to a direct final and takes 109 s instead of
+  165 s; the server does not do this yet, because a final request does not name its draft.
+- **Kokoro** needs spaCy's `en_core_web_sm` installed in its venv beforehand; otherwise its first run tries to install it
+  with `uv pip` and stops with "No virtual environment found".
 
 ## Rules for adding a provider
 

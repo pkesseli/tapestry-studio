@@ -325,3 +325,21 @@ uses unsloth's GGUF quantisations.
 - MusicGen medium: same venv and script as `musicgen` with `--model facebook/musicgen-medium` (CC-BY-NC-4.0, not
   gated); `sh spikes/mac/scripts/music-cue.sh musicgen <small|medium> - <cue>`. 30 s cap; the song brief runs as
   30 s instrumental from the caption, since MusicGen takes no lyrics.
+
+## Model server reinstall — 2026-12-06 (plan 09c)
+
+The spike folders were deleted after plan 10b, so the server's runners were reinstalled as above with the same pins:
+ltx-2-mlx 747b30e, ACE-Step 1.5 ca1e85f (`uv sync`; only the main 10 GB pack), stable-diffusion.cpp 532d2c1 (same
+cmake build), mflux and mlx-audio from PyPI. Installing from the git checkouts needed the human's go-ahead (auto mode
+blocks it).
+
+- MiniMax H3 for `h3-r2v` only: `minimax_h3_ref2va_pruned-Q8_0.gguf`, the Q4_K_M text encoder, both VAEs and the
+  ref2v turbo LoRA, about 44 GB (the text-only model and its LoRA are not needed).
+- Kokoro: install spaCy's English model into the venv up front, or the first run fails ("No virtual environment
+  found") when misaki tries to install it with `uv pip`:
+
+      uv pip install --python .venv/bin/python \
+        "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+
+- Disk: about 101 GB for all six runners (MiniMax 44, Hugging Face cache 30 with FLUX and Gemma, LTX 19, ACE-Step
+  10); 12 GB stayed free on this Mac.
