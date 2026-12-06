@@ -8,6 +8,7 @@ import type {
   ProviderDefinition,
   ProviderManifest,
 } from '../types';
+import { pinnedFetch } from './pinned-fetch';
 import { HealthSchema, JobViewSchema } from './protocol';
 import type { Health, InputFile, JobView, SubmitBody } from './protocol';
 
@@ -26,9 +27,15 @@ export const MAC_MANIFEST: ProviderManifest = {
       label: 'Server address',
       type: 'url',
       required: true,
-      description: 'For example http://127.0.0.1:8765 through an SSH tunnel.',
+      description: 'For example https://my-mac.local:8765.',
     },
     token: { label: 'Server token', type: 'secret', required: true },
+    certificate: {
+      label: 'Server certificate',
+      type: 'string',
+      required: false,
+      description: "Contents of the server's cert.pem; the app then trusts only that certificate.",
+    },
   },
   paid: false,
   local: true,
@@ -50,6 +57,16 @@ export function expectedSeconds(request: GenerationRequest): number {
 export type Fetch = typeof fetch;
 
 /**
+ * The HTTP client for a configuration: one that trusts only the server's own certificate when one is configured,
+ * otherwise the global `fetch` (for plain HTTP on this computer, or tests).
+ * @param config `certificate` (PEM), if any.
+ */
+function clientFor(config: ProviderConfig): Fetch {
+  const certificate = config['certificate'];
+  return typeof certificate === 'string' && certificate.trim() ? pinnedFetch(certificate) : fetch;
+}
+
+/**
  * Turns an HTTP failure into the error the queue understands: client errors are permanent, server errors and network
  * problems are worth retrying.
  * @param status HTTP status.
@@ -64,10 +81,13 @@ function httpError(status: number, reason: string): ProviderError {
 
 /**
  * Creates the provider that sends work to a model server on another computer.
- * @param config `url` and `token`.
- * @param fetchImpl HTTP client (default: the global `fetch`).
+ * @param config `url`, `token` and optionally the server's `certificate`.
+ * @param fetchImpl HTTP client (default: pinned to `certificate` if given, else the global `fetch`).
  */
-export function createRemoteProvider(config: ProviderConfig, fetchImpl: Fetch = fetch): Provider {
+export function createRemoteProvider(
+  config: ProviderConfig,
+  fetchImpl: Fetch = clientFor(config),
+): Provider {
   const base = String(config['url'] ?? '').replace(/\/+$/, '');
   const token = String(config['token'] ?? '');
 
@@ -179,13 +199,13 @@ export function createRemoteProvider(config: ProviderConfig, fetchImpl: Fetch = 
 
 /**
  * Asks a server which models it can run right now.
- * @param config `url` and `token`.
- * @param fetchImpl HTTP client.
+ * @param config `url`, `token` and optionally the server's `certificate`.
+ * @param fetchImpl HTTP client (default: as for `createRemoteProvider`).
  * @throws {ProviderError} When the server cannot be reached or refuses the token.
  */
 export async function serverHealth(
   config: ProviderConfig,
-  fetchImpl: Fetch = fetch,
+  fetchImpl: Fetch = clientFor(config),
 ): Promise<Health> {
   const base = String(config['url'] ?? '').replace(/\/+$/, '');
   let response: Response;

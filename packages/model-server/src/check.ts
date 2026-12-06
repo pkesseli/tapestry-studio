@@ -6,10 +6,11 @@ import { createRemoteProvider, serverHealth } from '@tapestry/providers';
 
 const HELP = `Checks a model server from the computer that will use it.
 
-  pnpm model-check [--url <address>] [--token <token>] [--make <kind>] [--out <folder>]
+  pnpm model-check [--url <address>] [--token <token>] [--cert <file>] [--make <kind>] [--out <folder>]
 
-  --url     Default: TAPESTRY_MODEL_SERVER_URL or http://127.0.0.1:8765
+  --url     Default: TAPESTRY_MODEL_SERVER_URL or https://127.0.0.1:8765
   --token   Default: TAPESTRY_MODEL_SERVER_TOKEN
+  --cert    The server's cert.pem, needed for https (default: TAPESTRY_MODEL_SERVER_CERT)
   --make    video-draft, video-final, image, speech or music: make one small thing and save it
   --model   Model name for the request, for example minimax-h3-r2v
   --prompt  What to make
@@ -22,9 +23,10 @@ const { values } = parseArgs({
   options: {
     url: {
       type: 'string',
-      default: process.env['TAPESTRY_MODEL_SERVER_URL'] ?? 'http://127.0.0.1:8765',
+      default: process.env['TAPESTRY_MODEL_SERVER_URL'] ?? 'https://127.0.0.1:8765',
     },
     token: { type: 'string', default: process.env['TAPESTRY_MODEL_SERVER_TOKEN'] ?? '' },
+    cert: { type: 'string', default: process.env['TAPESTRY_MODEL_SERVER_CERT'] ?? '' },
     make: { type: 'string' },
     model: { type: 'string' },
     ref: { type: 'string', multiple: true, default: [] },
@@ -43,8 +45,12 @@ if (values.help || !values.token) {
   process.exit(values.help ? 0 : 2);
 }
 
-const config = { url: values.url, token: values.token };
 try {
+  const config = {
+    url: values.url,
+    token: values.token,
+    ...(values.cert && { certificate: await readFile(values.cert, 'utf8') }),
+  };
   const health = await serverHealth(config);
   console.log(`Connected to ${values.url} (protocol ${health.apiVersion})`);
   for (const r of health.runners) {

@@ -62,9 +62,10 @@ and 24 fps unless noted. Quality was judged by the agent from frames and, for th
 
 ## Models on a second computer
 
-`packages/model-server` runs local models on the Mac; the `mac` provider sends it work over HTTP (protocol in
-`packages/providers/src/remote/protocol.ts`). Reach it through an SSH tunnel; it listens on `127.0.0.1` by default and
-every call needs a token. One job runs at a time because one model fills the memory. See plan 09c.
+`packages/model-server` runs local models on the Mac; the `mac` provider sends it work over HTTPS (protocol in
+`packages/providers/src/remote/protocol.ts`) on the home network, never the internet. The server makes a self-signed
+certificate on first start and clients pin exactly that certificate (`pinnedFetch`), chosen 2026-12-06 over an SSH
+tunnel so the Mac needs no Remote Login; every call also needs a token. One job runs at a time because one model fills the memory. See plan 09c.
 
 Runners measured through the server on the Mac, 2026-12-06 (`pnpm model-check`, wall time per job, models on disk):
 speech 9 s, image 33 s, video draft 78 s, video final 165 to 168 s, music 51 s for 30 s, MiniMax H3 with one reference

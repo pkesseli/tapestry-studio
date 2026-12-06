@@ -1,8 +1,8 @@
 # 09c — Models on the Mac, used from the development laptop
 
 ## Needs human
-- On the Mac: turn on **Remote Login** (System Settings → General → Sharing), keep it on power, and decide when the Mac
-  may be used (it is a shared computer; the server only works while you run it).
+- On the Mac: start the server when you decide the Mac may be used (it is a shared computer; the server only works
+  while you run it), and keep it on power. Allow incoming connections for `node` if macOS asks.
 - Accept model licences if a model must be re-downloaded (rules as in `spikes/README.md`).
 
 ## Goal
@@ -28,8 +28,8 @@ Windows laptop: the app makes drafts and finals there and shows the footage here
 | `kokoro` | Kokoro 82M (mlx-audio) | works, 9 s | voice in `extras.mac.voice`; needs spaCy's `en_core_web_sm` (INSTALL-LOG) |
 | `ace-step` | ACE-Step 1.5 turbo, 1.7B planner | works, 51 s for 30 s | `packages/model-server/mac/acestep_generate.py`; 34 GB peak with the cache capped |
 
-Steps 1 to 5 are done on the Mac (2026-12-06). Open: step 6 (Remote Login, human) and the acceptance checks from the
-laptop. The server prints the Mac's address when it starts.
+Steps 1 to 5 are done on the Mac (2026-12-06). Step 6 is now HTTPS (2026-12-06, the human's choice) instead of an SSH tunnel, so Remote
+Login is not needed. Open: the acceptance checks from the laptop. The server prints the Mac's address when it starts.
 
 ## Steps for the Mac session (loop until each works)
 
@@ -68,38 +68,40 @@ ask the human before downloads over 20 GB or anything needing a login or licence
    (optional) and `--out` (wav), turbo music model with the 1.7B planner. Follow the Python rules in `AGENTS.md`. Limit
    MLX's buffer cache if you can (`mx.set_cache_limit`, untested): the spike saw a 46 GB footprint.
    Then `pnpm model-check --token "$T" --make music --prompt "Tense low strings, slowly building"`.
-5. **Memory and sleep.** Run `ltx-final` twice in a row and watch memory (Activity Monitor). Start the server for real
-   use with `caffeinate -is pnpm model-server` so the Mac stays awake while it is plugged in and the server runs.
-6. **Let the laptop reach it** (human): Remote Login on; note the Mac's name (`scutil --get LocalHostName`, giving
-   `<name>.local`) and user name (`whoami`). The server keeps listening on `127.0.0.1`: the laptop uses an SSH tunnel,
-   so nothing is exposed to the network and the token never travels unencrypted.
+5. **Memory and sleep.** Run `ltx-final` twice in a row and watch memory (Activity Monitor). Each job already runs
+   under `caffeinate -i`; start the server with `caffeinate -is pnpm model-server` so the Mac also stays awake between
+   jobs while it is plugged in (otherwise the laptop cannot reach a sleeping Mac).
+6. **Let the laptop reach it.** The server speaks HTTPS on the home network with a self-signed certificate made on first
+   start (`~/.tapestry-server/tls/cert.pem`); the laptop trusts exactly that certificate, so the token and media are
+   encrypted and nobody else can pose as the Mac. Copy `cert.pem` and the token to the laptop.
 7. **Record and push.** Update the table above with measured times and anything surprising, mark runners that work,
    update `doc/readme/providers.md` where a fact changed, and commit in small steps (rules in `spikes/README.md`:
    title at most 50 characters, body wrapped at 72, your session's attribution trailer). Push when the human says so.
 
 ## Using it from the Windows laptop (after step 6)
-```powershell
-ssh -N -L 8765:127.0.0.1:8765 <user>@<mac-name>.local          # leave this terminal open
-```
-In a second terminal, in the repository (copy the token from `~/.tapestry-server/token` on the Mac):
+On the Mac, in the repository: `caffeinate -is pnpm model-server` (Ctrl+C stops it). It prints its address, for
+example `https://<mac-name>.local:8765`, and the certificate's SHA-256 fingerprint.
+
+On the laptop, in the repository, with `cert.pem` and the token from `~/.tapestry-server/` on the Mac:
 ```powershell
 git pull
+$env:TAPESTRY_MODEL_SERVER_URL = "https://<mac-name>.local:8765"
 $env:TAPESTRY_MODEL_SERVER_TOKEN = "<token>"
+$env:TAPESTRY_MODEL_SERVER_CERT = "C:\path\to\cert.pem"
 pnpm model-check                      # lists the models the Mac offers
 pnpm model-check --make speech        # one quick real result into model-check-out/
-$env:TAPESTRY_MODEL_SERVER_URL = "http://127.0.0.1:8765"
 pnpm dev                              # the app now makes drafts and finals on the Mac
 ```
 (With the conda toolchain, run `pnpm` as `conda run -n tapestry-studio pnpm ...`.) Optional:
 `TAPESTRY_VIDEO_MODEL=minimax-h3-r2v` sends video to MiniMax; it needs people with reference pictures, which the app can
 only add after plan 07.
 
-Without SSH, Tailscale works too (start the server with `--host <tailscale address>`). Binding to the home network
-(`--host 0.0.0.0`) sends the token over plain HTTP; only do that on a network you trust, and never forward the port on
-the router.
+If `<name>.local` does not resolve on Windows, use the Mac's IP address (System Settings → Wi-Fi → Details); the
+certificate does not depend on the name. Never forward the port on the router. `--http` serves plain HTTP on the Mac
+only (for tests).
 
 ## Acceptance
-- From the laptop through the tunnel: `pnpm model-check` shows the runners ready, and in the app a draft of a Demo Film
+- From the laptop over HTTPS: `pnpm model-check` shows the runners ready, and in the app a draft of a Demo Film
   shot is made on the Mac, accepted, and its final made, both playing in the shot panel, after an app restart too.
 - `speech`, `image` and `music` each produce a real result through `model-check`.
 - A job stopped by closing the laptop's connection is still there when it reconnects.

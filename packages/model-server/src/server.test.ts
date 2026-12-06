@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MemoryFs } from '@tapestry/core';
@@ -11,23 +11,25 @@ import {
   serverHealth,
 } from '@tapestry/providers';
 import type { Provider, PollResult } from '@tapestry/providers';
-import { CONTRACT_CHECKS } from '@tapestry/providers/testing';
+import { CONTRACT_CHECKS, TEST_SERVER_CERT, TEST_SERVER_KEY } from '@tapestry/providers/testing';
 import type { ContractFixture } from '@tapestry/providers/testing';
 import { JobQueue } from '@tapestry/queue';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
+import type { Server as HttpsServer } from 'node:https';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { JobBoard } from './board';
 import { fakeRunner } from './fake';
 import { createModelServer } from './http';
 import { macRunners } from './models';
+import { loadCertificate } from './tls';
 import type { Runner } from './runner';
 
 /** Token used by the test servers. */
 const TOKEN = 'test-token-0123456789';
 
 /** Servers to close after the tests. */
-const servers: Server[] = [];
+const servers: (Server | HttpsServer)[] = [];
 
 /**
  * Starts a model server on a random port.
@@ -250,3 +252,28 @@ test('the server refuses to start with a short token', async () => {
   });
   expect(() => createModelServer(board, 'short')).toThrow(/16 characters/);
 });
+
+test('over HTTPS the provider works only with the server certificate', async () => {
+  const board = await JobBoard.open({
+    dir: mkdtempSync(join(tmpdir(), 'model-server-')),
+    runners: fakes(),
+  });
+  const server = createModelServer(board, TOKEN, { key: TEST_SERVER_KEY, cert: TEST_SERVER_CERT });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  servers.push(server);
+  const url = `https://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const health = await serverHealth({ url, token: TOKEN, certificate: TEST_SERVER_CERT });
+  expect(health.runners.map((r) => r.capability)).toContain('video');
+  await expect(serverHealth({ url, token: TOKEN })).rejects.toThrow(ProviderError);
+});
+
+test.skipIf(process.platform === 'win32')(
+  'the server makes its certificate once and keeps it',
+  async () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'model-server-')), 'tls');
+    const first = await loadCertificate(dir);
+    expect(existsSync(join(dir, 'key.pem'))).toBe(true);
+    expect(first.cert).toContain('BEGIN CERTIFICATE');
+    expect((await loadCertificate(dir)).fingerprint).toBe(first.fingerprint);
+  },
+);

@@ -25,6 +25,7 @@ test.beforeAll(async () => {
       'tsx',
       join(REPO, 'packages', 'model-server', 'src', 'main.ts'),
       '--fake',
+      '--http',
       '--port',
       String(PORT),
       '--data',

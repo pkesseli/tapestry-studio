@@ -3,6 +3,8 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import type { Server as HttpsServer } from 'node:https';
 import { API_VERSION } from '@tapestry/providers';
 import { Refusal } from './board';
 import type { JobBoard } from './board';
@@ -50,13 +52,19 @@ function send(response: ServerResponse, status: number, body: unknown): void {
 
 /**
  * The model server's HTTP interface (protocol in `@tapestry/providers`, `remote/protocol.ts`). Every call needs the
- * token. It is meant for your own network: reach it through an SSH tunnel, or at least keep it off the internet.
+ * token. With `tls` it speaks HTTPS, so the token and the media are encrypted on your home network; without, plain
+ * HTTP, only for this computer and tests. Either way it is meant for your own network, never the internet.
  * @param board The job list.
  * @param token Secret every call must present.
+ * @param tls Private key and certificate (PEM) for HTTPS.
  */
-export function createModelServer(board: JobBoard, token: string): Server {
+export function createModelServer(
+  board: JobBoard,
+  token: string,
+  tls?: { key: string; cert: string },
+): Server | HttpsServer {
   if (token.length < 16) throw new Error('The server token must be at least 16 characters');
-  return createServer((request, response) => {
+  const handle = (request: IncomingMessage, response: ServerResponse): void => {
     void (async () => {
       try {
         if (!authorised(request.headers.authorization, token)) {
@@ -102,5 +110,6 @@ export function createModelServer(board: JobBoard, token: string): Server {
         return send(response, 500, { error: 'the server failed; see its terminal' });
       }
     })();
-  });
+  };
+  return tls ? createHttpsServer(tls, handle) : createServer(handle);
 }
