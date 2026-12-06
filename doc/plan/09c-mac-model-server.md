@@ -82,12 +82,28 @@ ask the human before downloads over 20 GB or anything needing a login or licence
 On the Mac, in the repository: `caffeinate -is pnpm model-server` (Ctrl+C stops it). It prints its address, for
 example `https://<mac-name>.local:8765`, and the certificate's SHA-256 fingerprint.
 
-On the laptop, in the repository, with `cert.pem` and the token from `~/.tapestry-server/` on the Mac:
+**Getting the two files (once).** On 2026-12-06 the Mac put `cert.pem` and `token` into the shared Google Drive
+folder `Family/tapestry-model-server/`. On the laptop:
+1. Copy both files from that Drive folder to `%USERPROFILE%\.tapestry-server\` (through Google Drive for desktop, or
+   download them from drive.google.com). Keep the name `token` without an extension.
+2. Check the certificate is the Mac's:
+   ```powershell
+   $c = [Security.Cryptography.X509Certificates.X509Certificate2]::new("$HOME\.tapestry-server\cert.pem")
+   -join ([Security.Cryptography.SHA256]::Create().ComputeHash($c.RawData) | ForEach-Object { $_.ToString('X2') })
+   ```
+   It must print `61BE517E4F085897C9EA017B5AA5C70CF8F54C8E3012B8AFCF8CD33AE9637A5E` (the Mac prints the same
+   fingerprint with colons when the server starts).
+3. Delete the folder `tapestry-model-server` from Drive and empty it from Drive's bin. The token is a password; it must
+   not stay in a shared folder. Never commit either file.
+
+If the Mac ever makes a new certificate or token, copy them the same way again.
+
+Then, in the repository, in each new PowerShell window:
 ```powershell
 git pull
 $env:TAPESTRY_MODEL_SERVER_URL = "https://<mac-name>.local:8765"
-$env:TAPESTRY_MODEL_SERVER_TOKEN = "<token>"
-$env:TAPESTRY_MODEL_SERVER_CERT = "C:\path\to\cert.pem"
+$env:TAPESTRY_MODEL_SERVER_TOKEN = (Get-Content -Raw "$HOME\.tapestry-server\token").Trim()
+$env:TAPESTRY_MODEL_SERVER_CERT = "$HOME\.tapestry-server\cert.pem"
 pnpm model-check                      # lists the models the Mac offers
 pnpm model-check --make speech        # one quick real result into model-check-out/
 pnpm dev                              # the app now makes drafts and finals on the Mac
