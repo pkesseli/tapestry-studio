@@ -2,8 +2,8 @@ import { GenerationRequestSchema, MediaTypeSchema } from '@tapestry/core';
 import { z } from 'zod';
 
 /**
- * The HTTP protocol between the app and a model server on another computer (plan 09c). Both sides validate with these
- * schemas. Version it and keep old fields when changing: the two computers are updated separately.
+ * The HTTP protocol between the app and a model server on another computer (see `doc/readme/providers.md`, "Models
+ * on a second computer"). Both sides validate with these schemas. Version it and keep old fields when changing: the two computers are updated separately.
  *
  * Every call carries `Authorization: Bearer <token>`.
  *

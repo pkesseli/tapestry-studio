@@ -15,7 +15,7 @@ import type { Health, InputFile, JobView, SubmitBody } from './protocol';
 /** Video limits: LTX makes 97 frames (4.04 s) and MiniMax H3 107 frames (4.46 s) at 24 fps. */
 const VIDEO_LIMITS = { maxDurationSeconds: 4.5, maxImageReferences: 3, maxTotalReferences: 3 };
 
-/** Manifest of the "my Mac" provider, the model server of plan 09c. */
+/** Manifest of the "my Mac" provider, the model server in `packages/model-server`. */
 export const MAC_MANIFEST: ProviderManifest = {
   id: 'mac',
   name: 'My Mac (model server)',

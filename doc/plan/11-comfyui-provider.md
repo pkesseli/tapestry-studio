@@ -1,7 +1,7 @@
 # 11 — ComfyUI provider (local or remote server)
 
 ## Note
-The Mac models run through the model server of plan 09c, not ComfyUI. Revisit whether ComfyUI is still needed (for
+The Mac models run through the model server (`packages/model-server`), not ComfyUI. Revisit whether ComfyUI is still needed (for
 Windows or Linux with a GPU, or for workflows) before starting this plan.
 
 ## Goal

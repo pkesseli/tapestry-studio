@@ -213,8 +213,8 @@ export function kokoroRunner(layout: MacLayout): Runner {
 }
 
 /**
- * ACE-Step 1.5 turbo with the 1.7B planner for music. Needs `packages/model-server/mac/acestep_generate.py`, which the
- * Mac session writes from `spikes/mac/scripts/acestep_cue.py` (plan 09c): it takes free text instead of a cue id.
+ * ACE-Step 1.5 turbo with the 1.7B planner for music. Runs `packages/model-server/mac/acestep_generate.py` (adapted from
+ * `spikes/mac/scripts/acestep_cue.py`): it takes free text instead of a cue id.
  * Lyrics may be given in `extras.mac.lyrics`.
  * @param layout Where things are.
  */

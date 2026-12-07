@@ -65,7 +65,8 @@ and 24 fps unless noted. Quality was judged by the agent from frames and, for th
 `packages/model-server` runs local models on the Mac; the `mac` provider sends it work over HTTPS (protocol in
 `packages/providers/src/remote/protocol.ts`) on the home network, never the internet. The server makes a self-signed
 certificate on first start and clients pin exactly that certificate (`pinnedFetch`), chosen 2026-12-06 over an SSH
-tunnel so the Mac needs no Remote Login; every call also needs a token. One job runs at a time because one model fills the memory. See plan 09c.
+tunnel so the Mac needs no Remote Login; every call also needs a token. One job runs at a time because one model fills
+the memory.
 
 Runners measured through the server on the Mac, 2026-12-06 (`pnpm model-check`, wall time per job, models on disk):
 speech 9 s, image 33 s, video draft 78 s, video final 165 to 168 s, music 51 s for 30 s, MiniMax H3 with one reference
@@ -77,6 +78,31 @@ picture 869 s. Two finals in a row: free memory never below 78 %, no swap, ident
   165 s; the server does not do this yet, because a final request does not name its draft.
 - **Kokoro** needs spaCy's `en_core_web_sm` installed in its venv beforehand; otherwise its first run tries to install it
   with `uv pip` and stops with "No virtual environment found".
+
+Verified from the Windows laptop over Wi-Fi, 2026-12-07: all six runners ready; speech 6 s, image 28 s, music 38 s
+end to end; in the app a draft (83 s) and its final (192 s) of a Demo Film shot, still there after an app restart; and
+a draft whose app was closed mid-render was picked up as ready when the app reopened (the server keeps the job, the
+queue resumes polling it).
+
+**Using it from Windows.** On the Mac, in the repository: `caffeinate -is pnpm model-server` (Ctrl+C stops it); it
+prints its address and the certificate's SHA-256 fingerprint. Copy `~/.tapestry-server/cert.pem` and `token` from the
+Mac to `%USERPROFILE%\.tapestry-server\` once (and again if the Mac ever makes new ones), check the fingerprint, and
+never commit them or leave them in a shared folder: the token is a password.
+
+```powershell
+$c = [Security.Cryptography.X509Certificates.X509Certificate2]::new("$HOME\.tapestry-server\cert.pem")
+-join ([Security.Cryptography.SHA256]::Create().ComputeHash($c.RawData) | ForEach-Object { $_.ToString('X2') })
+
+$env:TAPESTRY_MODEL_SERVER_URL = "https://<mac address>:8765"
+$env:TAPESTRY_MODEL_SERVER_TOKEN = (Get-Content -Raw "$HOME\.tapestry-server\token").Trim()
+$env:TAPESTRY_MODEL_SERVER_CERT = "$HOME\.tapestry-server\cert.pem"
+pnpm model-check          # which models are ready; --make speech|image|music|video-draft|video-final makes one
+pnpm dev                  # the app makes drafts and finals on the Mac instead of practice mode
+```
+
+Use the Mac's IP address if `<name>.local` does not resolve on Windows; the pinned certificate does not depend on the
+name. Never forward the port on the router. `TAPESTRY_VIDEO_MODEL=minimax-h3-r2v` sends video to MiniMax, which needs
+reference pictures (plan 07). The Mac stays a shared computer: the server only runs while someone starts it.
 
 ## Rules for adding a provider
 

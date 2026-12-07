@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 
 /**
  * The real models, as commands taken from the spike's working recipes (spikes/mac/INSTALL-LOG.md). Argument lists are
- * UNVERIFIED as server code until the Mac session has run each once (plan 09c).
+ * verified through the server on the Mac on 2026-12-06 (see `doc/readme/providers.md`, "Models on a second computer").
  */
 export interface MacLayout {
   /** Folder with the model installs (`~/tapestry-spikes` from the spike). */
