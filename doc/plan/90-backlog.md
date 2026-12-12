@@ -11,8 +11,19 @@ Items marked (parity) exist in AI Movie Studio 2 — implement from the idea onl
 - LoRA management for local models; voice/character LoRAs shared by community.
 - 3D previs stage and camera trajectory conditioning (parity) — only if a simple, non-cinematographer version is possible.
 - Optical/film-look post passes (grain, halation, diffusion) as optional enhance steps (parity).
-- Optional LLM assistant: script doctoring, beat sheets, auto shot lists, entity description writing (provider plug-in,
-  never required).
+- **Writing assistant (LLM, optional, never required).** Goal: a script precise enough that shots can be regenerated
+  from it fairly reliably, instead of making ten takes and picking one. Ideas, from 2026-12-12:
+  - "Sharpen this shot": reads the shot, its scene and the takes the person rejected or accepted, and proposes what
+    would pin it down, written *into the script* as `[[direction: ...]]` notes and cast descriptions, which the person
+    accepts or edits (the script stays the only source of truth; the assistant never edits silently).
+  - Ask what is missing for a scene that has no context yet: who is in it, where, time of day, mood, camera.
+  - Write looks for characters, places and props, and prompts for their reference pictures. The measurements say
+    pictures hold identity far better than words (`providers.md`), so the assistant should push towards references.
+  - Later: watch takes (vision model) and say which one matches the script, or why none does.
+  - Also: beat sheets, shot lists, script doctoring.
+  - Sign-in: Anthropic, Google, OpenAI as provider plug-ins (keychain, spend caps like any paid provider), plus a free
+    local model on the Mac model server. Which services allow "sign in with your account" for a third-party desktop app
+    rather than an API key is UNVERIFIED; check each one's terms before building.
 - Storyboard-first mode (images before video) with approval gates.
 - Community gallery options: static site from bundles, PeerTube, Internet Archive.
 - Collaboration: shared projects via git workflows, comment threads.
