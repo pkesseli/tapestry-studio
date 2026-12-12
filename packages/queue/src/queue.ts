@@ -103,6 +103,11 @@ export class JobQueue {
     return this.store.subscribe(listener);
   }
 
+  /** What `request` would cost and take, or why its provider cannot do it. Nothing is created. */
+  estimate(request: GenerationRequest): ReturnType<Provider['estimate']> {
+    return this.provider(request.provider.providerId).estimate(request);
+  }
+
   /**
    * Creates a job in the Draft state with a cost and time estimate. Nothing runs and nothing is spent until approval.
    * @param request What to generate.

@@ -38,6 +38,13 @@ export interface ShotTake {
   /** Why a failed take failed. */
   error?: string;
   createdAt: string;
+  /** When it started being made, once it has. */
+  startedAt?: string;
+  /** How long making it took, once it is finished. */
+  seconds?: number;
+  /** How long the provider expected it to take, and what it expected it to cost. */
+  estimateSeconds?: number;
+  cost?: number;
 }
 
 /** A video file offered as sample footage. */
@@ -68,6 +75,27 @@ const SHOTS_PER_SCENE = 3;
 const qualityOf = (job: Job): Quality => job.request.quality ?? 'final';
 
 /**
+ * When a take started being made, how long it took, and what was expected. The start is the last time it began running
+ * (a retried take starts over); the time taken runs to when it was rendered.
+ * @param job The job.
+ */
+function timing(job: Job): Pick<ShotTake, 'startedAt' | 'seconds' | 'estimateSeconds' | 'cost'> {
+  const started = job.history.findLast((entry) => entry.to === 'running');
+  const done = job.history.findLast((entry) => entry.to === 'rendered');
+  const seconds =
+    started && done && done.at >= started.at
+      ? Math.round((Date.parse(done.at) - Date.parse(started.at)) / 1000)
+      : undefined;
+  const cost = job.actualCost ?? job.estimate?.cost;
+  return {
+    ...(started && { startedAt: started.at }),
+    ...(seconds !== undefined && { seconds }),
+    ...(job.estimate?.seconds !== undefined && { estimateSeconds: job.estimate.seconds }),
+    ...(cost !== undefined && { cost }),
+  };
+}
+
+/**
  * Lists every attempt at every shot, oldest first: queued, running, failed and finished ones alike.
  * @param data The project.
  */
@@ -93,6 +121,7 @@ export function takesOf(data: ProjectData): ShotTake[] {
         ...(job.sourceJobId !== undefined && { sourceJobId: job.sourceJobId }),
         ...(job.error && { error: job.error.message }),
         createdAt: job.createdAt,
+        ...timing(job),
       };
     });
 }

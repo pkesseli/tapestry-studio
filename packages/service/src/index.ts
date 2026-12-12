@@ -5,4 +5,6 @@
 export * from './compose';
 export * from './footage';
 export * from './project-service';
+export { parseTakeAction } from './shot-actions';
+export type { TakeAction } from './shot-actions';
 export * from './starter';

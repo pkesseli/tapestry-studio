@@ -57,11 +57,13 @@ test('with a model server the app leaves practice mode and the footage comes ove
     const { app, window } = await launch(mkdtempSync(join(tmpdir(), 'tapestry-e2e-')));
     await expect(window.getByRole('status').filter({ hasText: 'PRACTICE MODE' })).toHaveCount(0);
     const panel = window.locator('.shot-card');
-    await panel.getByRole('button', { name: 'Make a draft' }).click();
+    await panel.getByRole('button', { name: 'Make this shot' }).click();
     await expect(panel.locator('.take').first()).toContainText('Ready to review', {
       timeout: 20_000,
     });
-    await expect(panel.locator('.quality-tag')).toHaveText('DRAFT');
+    // Straight to the final by default, so no draft tag; real times are shown outside practice mode.
+    await expect(panel.locator('.quality-tag')).toHaveCount(0);
+    await expect(panel.locator('.take').first()).toContainText('made in');
     await expect(panel.locator('.sample-tag')).toHaveCount(0);
     await app.close();
   } finally {

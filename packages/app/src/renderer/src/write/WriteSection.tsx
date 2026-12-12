@@ -367,6 +367,7 @@ export function WriteSection({ initial }: { initial: StudioState }) {
         onAddLine={addLine}
         onAdd={(kind, name) => add(kind, name)}
         actions={studio.actions}
+        making={studio.making}
       />
 
       {popup && (

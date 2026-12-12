@@ -49,8 +49,18 @@ project files without the new fields still load and validate, and that the estim
 - **Not done:** paid providers (a job for a paid provider stays "Needs your approval"; the approval sheet is plan 09),
   takes side by side, un-accepting from the panel, cost lines, the estimate view and the preview.
 
+## Slice 3: both ways of working, whole scenes, polish (done, needs the human's review)
+- Straight to the final is the default and hides drafts completely; "Work with drafts first" (workspace `useDrafts`)
+  brings them back. A final made for a shot with an accepted draft that no final follows yet is made from that draft
+  (`startShot`), so a draft is never wasted, whichever button was used.
+- "This scene": make every shot that has no live take at the quality (`shotNeeds`), the time and cost before, and the
+  time left while it runs (the Mac makes one shot after another, so times add up).
+- Takes: a small preview each, shown in the player on click; "Use this one instead" un-accepts the other take (explicit
+  user action, files kept); failed takes offer "Try again" (retry) and "Put aside"; waiting or running ones "Stop".
+- Times and costs per take come from the job's estimate and history; per shot from the provider's estimate of a typical
+  shot (`StudioState.estimates`). One IPC call, `act(TakeAction)`, validated by `parseTakeAction`, replaces four.
+
 ## Next slices (each needs the one before; UI slices are built and reviewed one section at a time)
-3. Shot panel polish after review: takes side by side, replace an accepted take, cost and time lines, failed takes.
 4. Film estimate view with the finishing scope picker and the Preview button, linked both ways.
 5. A local provider for LTX (plan 11) and a cloud provider (see Needs human).
 

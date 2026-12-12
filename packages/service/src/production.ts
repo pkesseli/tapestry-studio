@@ -99,6 +99,32 @@ export class Production {
     return manifest.paid ? next : this.approve(next.id);
   }
 
+  /**
+   * Puts a failed take back in the queue and starts working.
+   * @param id Job id.
+   */
+  async retry(id: Id<'job'>): Promise<Job> {
+    const job = await this.queue.retry(id);
+    this.kick();
+    return job;
+  }
+
+  /**
+   * Stops a take that is waiting or being made, or puts a failed one aside. Nothing accepted is touched.
+   * @param id Job id.
+   */
+  cancel(id: Id<'job'>): Promise<Job> {
+    return this.queue.cancel(id);
+  }
+
+  /**
+   * Lifts the freeze on an accepted take, after the person chose another take in its place.
+   * @param id Job id.
+   */
+  unaccept(id: Id<'job'>): Promise<Job> {
+    return this.queue.unaccept(id);
+  }
+
   /** Resolves when no work is queued or running. */
   async idle(): Promise<void> {
     while (this.running) await this.running;

@@ -3,7 +3,7 @@ import { KIND_LABEL, displayName } from './format';
 import { ShotPanel } from './ShotPanel';
 import type { ShotView } from './shots-view';
 import type { PresentEntity, SceneContents, SceneItem } from './scenes';
-import type { ShotActions } from './useStudio';
+import type { MakingSettings, ShotActions } from './useStudio';
 
 /** Properties of {@link InScenePanel}. */
 interface InScenePanelProps {
@@ -46,6 +46,7 @@ interface InScenePanelProps {
   onAdd(kind: EntityKind, name: string): void;
   /** What to do with the takes of a shot. */
   actions: ShotActions;
+  making: MakingSettings;
 }
 
 /**
@@ -88,6 +89,7 @@ export function InScenePanel({
   onAddLine,
   onAdd,
   actions,
+  making,
 }: InScenePanelProps) {
   return (
     <aside className="aside" aria-label="In this scene">
@@ -107,6 +109,7 @@ export function InScenePanel({
           onShowShot={onShowShot}
           onAddLine={onAddLine}
           actions={actions}
+          making={making}
         />
       )}
 

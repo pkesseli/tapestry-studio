@@ -1,4 +1,4 @@
-import type { Job, GenerationRequest } from './schema/jobs';
+import type { GenerationRequest, Job, JobState, Quality } from './schema/jobs';
 import type { Scene, Shot } from './schema/units';
 
 /**
@@ -251,4 +251,37 @@ export function estimateFinishing(
     remaining: of(shots.filter((shot) => !selectedIds.has(shot.id))),
     whole: of(shots),
   };
+}
+
+/** States in which a take still counts for its shot: waiting, being made, ready or accepted. */
+const LIVE_STATES: readonly JobState[] = [
+  'draft',
+  'approved',
+  'queued',
+  'running',
+  'rendered',
+  'accepted',
+  'enhanced',
+];
+
+/**
+ * Whether a take still counts for its shot. Failed, stopped and replaced takes do not: the shot needs another one.
+ * @param state The take's job state.
+ */
+export function isLiveTake(state: JobState): boolean {
+  return LIVE_STATES.includes(state);
+}
+
+/**
+ * Whether "make the whole scene" should start a take of a shot at a quality: only when the shot has no take at that
+ * quality that is waiting, being made, ready or accepted. A failed take does not count, so making the scene again
+ * retries exactly the shots that are missing.
+ * @param takes The shot's takes, with the quality each was made at.
+ * @param quality The quality to make.
+ */
+export function shotNeeds(
+  takes: readonly { quality: Quality; state: JobState }[],
+  quality: Quality,
+): boolean {
+  return !takes.some((take) => take.quality === quality && isLiveTake(take.state));
 }

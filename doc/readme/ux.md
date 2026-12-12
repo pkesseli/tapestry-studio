@@ -33,6 +33,12 @@ three-column rhythm: a list, the work, the details.
 - **Direction** is optional writing for how a shot looks: a note `[[direction: slow push-in, thick fog]]` under the shot
   it directs. The app writes the note for you ("Add direction"), shows it in violet, sends it to the video model, and
   leaves it out when you export the script. Plain notes `[[like this]]` are private reminders and go nowhere.
+- **Two ways to make a shot, one switch.** By default a shot goes straight to the final ("Make this shot") and drafts
+  are out of sight: no draft buttons, tags or takes. "Work with drafts first" (remembered per project and computer)
+  adds a quick draft before each final; once a draft is accepted, the final keeps its framing (same prompt, pictures and
+  seed), and says so. Either way, "Make all shots" in the panel's "This scene" block starts every shot that has nothing
+  yet, so pressing it again only fills gaps; time and cost are said before and the time left while it runs. Takes show a
+  small preview to compare in the player; "Use this one instead" swaps the accepted take (the old one is kept).
 - Names in the text are marked: known ones with a teal underline, unknown ones with a dashed amber underline. A small
   card offers to add an unknown one on the spot; nothing else interrupts writing.
 

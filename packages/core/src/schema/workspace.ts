@@ -15,6 +15,11 @@ export const WorkspaceSchema = z.strictObject({
   cursor: z.int().nonnegative().optional(),
   /** Names of the acts that are folded away in the scene list. */
   collapsedActs: z.array(z.string()),
+  /**
+   * Whether this person works with drafts: a quick preview of each shot, accepted before its final is made. Absent or
+   * false means shots go straight to the final and drafts stay out of sight (direct render is the default).
+   */
+  useDrafts: z.boolean().optional(),
 });
 
 export type Workspace = z.infer<typeof WorkspaceSchema>;

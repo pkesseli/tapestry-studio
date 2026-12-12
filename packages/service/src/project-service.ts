@@ -13,6 +13,7 @@ import type {
   NewEntityInput,
   ProjectData,
   Quality,
+  Estimate,
   Scene,
   Workspace,
 } from '@tapestry/core';
@@ -24,8 +25,8 @@ import type { ExportOptions } from '@tapestry/script';
 import { clipsOf, planSampleFootage, takesOf } from './footage';
 import type { SampleClip, SceneClip, ShotTake } from './footage';
 import { Production } from './production';
-import { acceptOne, startAnother, startFinal, startShot } from './shot-actions';
-import type { ActionContext } from './shot-actions';
+import { runAction } from './shot-actions';
+import type { ActionContext, TakeAction } from './shot-actions';
 import { MAIN_SCRIPT, STARTER_PROJECT_NAME, STARTER_SCREENPLAY } from './starter';
 
 /** What the Write section shows: the screenplay, who is in the cast, and the scenes derived from the text. */
@@ -44,6 +45,8 @@ export interface StudioState {
   workspace: Workspace;
   /** True while only the mock provider makes things: everything made is a sample, not the film. */
   practice: boolean;
+  /** What making one typical shot costs at each quality; absent when the provider cannot make that quality. */
+  estimates: Partial<Record<Quality, Estimate>>;
 }
 
 /** Options for creating a project that does not exist yet. */
@@ -166,7 +169,30 @@ export class ProjectService {
       takes: takesOf(this.data),
       workspace: this.workspace,
       practice: (this.options.providerId ?? 'mock') === 'mock',
+      estimates: this.estimates(),
     };
+  }
+
+  /** What one typical shot (five seconds) costs at each quality with the provider new shots use. */
+  private estimates(): Partial<Record<Quality, Estimate>> {
+    const found: Partial<Record<Quality, Estimate>> = {};
+    for (const quality of ['draft', 'final'] as const) {
+      const result = this.production.queue.estimate({
+        capability: 'video',
+        provider: {
+          providerId: this.options.providerId ?? 'mock',
+          ...(this.options.model !== undefined && { model: this.options.model }),
+        },
+        prompt: 'A typical shot',
+        references: [],
+        audioInputs: [],
+        durationSeconds: 5,
+        quality,
+        extras: {},
+      });
+      if (result.ok) found[quality] = result.estimate;
+    }
+    return found;
   }
 
   /**
@@ -240,52 +266,15 @@ export class ProjectService {
   }
 
   /**
-   * Starts making a shot. A draft (the default) is the cheap preview of framing and movement; a final is the quality that
-   * goes into the film. The request is composed from the script, the cast and the provider's limits, and the job starts
-   * at once when the provider is free to use.
-   * @param shotId The shot to make.
-   * @param quality `draft` or `final`.
-   * @throws {Error} When the shot or the provider does not exist, or the request does not fit the provider.
+   * Does something with shots and their takes: make shots (one, or a whole scene) as drafts or finals, make the final of
+   * an accepted draft, accept a take (optionally in place of the accepted one), try again, retry a failed take, or stop
+   * one. Work continues in the background; {@link onChange} reports its progress.
+   * @param action What to do.
+   * @throws {Error} With a plain reason when it cannot be done.
    */
-  makeShot(shotId: string, quality: Quality = 'draft'): Promise<StudioState> {
+  act(action: TakeAction): Promise<StudioState> {
     return this.serialize(async () => {
-      await startShot(this.context(), shotId, quality);
-      return this.refreshed();
-    });
-  }
-
-  /**
-   * Starts the final of an accepted draft: a fresh render at final quality with the draft's prompt, references and seed.
-   * @param draftJobId The accepted draft take.
-   * @throws {Error} When the job is not an accepted draft with a seed.
-   */
-  makeFinal(draftJobId: string): Promise<StudioState> {
-    return this.serialize(async () => {
-      await startFinal(this.context(), draftJobId);
-      return this.refreshed();
-    });
-  }
-
-  /**
-   * Accepts a finished take: it is frozen and becomes the shot's footage at that quality. A shot has at most one
-   * accepted take per quality; replacing it takes an explicit decision (un-accept first).
-   * @param jobId The take.
-   * @throws {Error} When another take of the same shot and quality is already accepted.
-   */
-  acceptTake(jobId: string): Promise<StudioState> {
-    return this.serialize(async () => {
-      await acceptOne(this.context(), jobId);
-      return this.refreshed();
-    });
-  }
-
-  /**
-   * Rejects a finished take and starts another attempt at the same shot with a new seed. The rejected files stay.
-   * @param jobId The take to replace.
-   */
-  anotherTake(jobId: string): Promise<StudioState> {
-    return this.serialize(async () => {
-      await startAnother(this.context(), jobId);
+      await runAction(this.context(), action);
       return this.refreshed();
     });
   }

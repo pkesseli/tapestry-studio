@@ -1,5 +1,6 @@
 import { ENTITY_FOLDERS, WorkspaceSchema } from '@tapestry/core';
 import type { EntityKind, Workspace } from '@tapestry/core';
+import { parseTakeAction } from '@tapestry/service';
 import type { ProjectService } from '@tapestry/service';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -33,22 +34,11 @@ export function registerIpc(service: ProjectService): void {
       window.webContents.send(IPC_CHANNELS.changed);
   });
   ipcMain.handle(IPC_CHANNELS.getState, () => service.state());
-  ipcMain.handle(IPC_CHANNELS.makeShot, (_event, shotId: unknown, quality: unknown) => {
-    if (typeof shotId !== 'string') throw new Error('Invalid shot');
-    if (quality !== undefined && quality !== 'draft' && quality !== 'final')
-      throw new Error('Invalid quality');
-    return service.makeShot(shotId, quality);
+  ipcMain.handle(IPC_CHANNELS.act, (_event, value: unknown) => {
+    const action = parseTakeAction(value);
+    if (!action) throw new Error('Invalid action');
+    return service.act(action);
   });
-  for (const [channel, action] of [
-    [IPC_CHANNELS.makeFinal, (id: string) => service.makeFinal(id)],
-    [IPC_CHANNELS.acceptTake, (id: string) => service.acceptTake(id)],
-    [IPC_CHANNELS.anotherTake, (id: string) => service.anotherTake(id)],
-  ] as const) {
-    ipcMain.handle(channel, (_event, id: unknown) => {
-      if (typeof id !== 'string') throw new Error('Invalid take');
-      return action(id);
-    });
-  }
   ipcMain.handle(IPC_CHANNELS.saveScript, (_event, path: unknown, text: unknown) => {
     if (typeof path !== 'string' || typeof text !== 'string') throw new Error('Invalid script');
     return service.saveScript(path, text);

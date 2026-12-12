@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { mediaUrl } from '../../../shared/media-url';
+import { SceneMaking } from './SceneMaking';
 import { TakesList } from './TakesList';
 import type { ShotState, ShotView } from './shots-view';
-import type { ShotActions } from './useStudio';
+import type { MakingSettings, ShotActions } from './useStudio';
 
 /** Properties of {@link ShotPanel}. */
 interface ShotPanelProps {
@@ -37,6 +38,15 @@ interface ShotPanelProps {
   onAddLine(kind: 'dialogue' | 'action'): void;
   /** What to do with the takes of this shot. */
   actions: ShotActions;
+  making: MakingSettings;
+}
+
+/** What the player shows: the shot's footage, or a take the person picked to compare. */
+interface Shown {
+  key: string;
+  path: string;
+  sample: boolean;
+  quality: 'draft' | 'final';
 }
 
 /** How each state is worded for the user (doc/readme/ux.md). */
@@ -60,11 +70,28 @@ export function ShotPanel({
   onShowShot,
   onAddLine,
   actions,
+  making,
 }: ShotPanelProps) {
   const [continuous, setContinuous] = useState(false);
+  const [picked, setPicked] = useState<{ shot: number; jobId: string } | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const position = Math.max(0, Math.min(activeIndex, shots.length - 1));
   const shot = shots[position] as ShotView;
+  const pickedTake =
+    picked?.shot === shot.number ? shot.takes.find((t) => t.jobId === picked.jobId) : undefined;
+  const shown: Shown | undefined = pickedTake?.path
+    ? {
+        key: pickedTake.jobId,
+        path: pickedTake.path,
+        sample: pickedTake.sample,
+        quality: pickedTake.quality,
+      }
+    : shot.clip && {
+        key: shot.clip.artifactId,
+        path: shot.clip.path,
+        sample: shot.clip.sample,
+        quality: shot.clip.quality,
+      };
   const firstMade = shots.findIndex((s) => s.clip);
 
   /** Moves to the next shot that has footage, or stops when there is none. */
@@ -87,11 +114,11 @@ export function ShotPanel({
     <div className="col player shot-card" style={{ gap: 8 }}>
       <span className="label">Footage</span>
       <div className="frame" style={{ borderRadius: 10, background: '#101420' }}>
-        {shot.clip ? (
+        {shown ? (
           <video
             ref={video}
-            key={shot.clip.artifactId}
-            src={mediaUrl(shot.clip.path)}
+            key={shown.key}
+            src={mediaUrl(shown.path)}
             controls
             muted
             autoPlay={continuous}
@@ -121,9 +148,9 @@ export function ShotPanel({
             <span className="small bold muted">Not made yet</span>
           </div>
         )}
-        {shot.clip?.sample && <span className="sample-tag">SAMPLE</span>}
-        {shot.clip && (
-          <span className="quality-tag">{shot.clip.quality === 'final' ? 'FINAL' : 'DRAFT'}</span>
+        {shown?.sample && <span className="sample-tag">SAMPLE</span>}
+        {shown && (making.useDrafts || shown.quality === 'draft') && (
+          <span className="quality-tag">{shown.quality === 'final' ? 'FINAL' : 'DRAFT'}</span>
         )}
       </div>
 
@@ -175,7 +202,17 @@ export function ShotPanel({
         </button>
       </div>
 
-      <TakesList shotId={shot.id} takes={shot.takes} actions={actions} />
+      <TakesList
+        shotId={shot.id}
+        takes={shot.takes}
+        making={making}
+        viewing={
+          pickedTake?.jobId ??
+          (shot.clip && shot.takes.find((t) => t.path === shot.clip?.path)?.jobId)
+        }
+        onView={(jobId) => setPicked({ shot: shot.number, jobId })}
+        actions={actions}
+      />
 
       <blockquote className="shot-quote">
         <button
@@ -243,11 +280,7 @@ export function ShotPanel({
         </span>
       </div>
 
-      {shot.state === 'not-made' && (
-        <div className="tiny muted">
-          Free to make · about {Math.max(1, Math.round(shot.durationSeconds / 5))} minute
-        </div>
-      )}
+      <SceneMaking shots={shots} making={making} actions={actions} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import type { NewEntityInput, Quality, Workspace } from '@tapestry/core';
-import type { StudioState } from '@tapestry/service';
+import type { Estimate, NewEntityInput, Quality, Workspace } from '@tapestry/core';
+import type { StudioState, TakeAction } from '@tapestry/service';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** How long typing must pause before the screenplay is saved. */
@@ -36,31 +36,55 @@ export interface Studio {
   saveWorkspace(update: Partial<Workspace>): void;
   /** Things to do with takes of a shot. Each starts work in the background; the state follows when it changes. */
   actions: ShotActions;
+  /** How this person makes shots, and what making one costs. */
+  making: MakingSettings;
 }
 
-/** What a person can do with the takes of a shot. */
+/** How shots are made: straight to the final, or a draft first; and what a typical shot costs. */
+export interface MakingSettings {
+  /** True when this person works with drafts first; false (the default) hides drafts entirely. */
+  useDrafts: boolean;
+  /**
+   * Switches between the two ways of working (remembered for this project on this computer).
+   * @param on Work with drafts first.
+   */
+  setUseDrafts(on: boolean): void;
+  /** What one typical shot costs at each quality, where the provider can make it. */
+  estimates: Partial<Record<Quality, Estimate>>;
+  /** False in practice mode, where the mock provider's times mean nothing. */
+  showTimes: boolean;
+}
+
+/** What a person can do with shots and their takes. Each starts work in the background. */
 export interface ShotActions {
   /**
-   * Starts making a shot.
-   * @param shotId Id of the shot.
-   * @param quality `draft` (the default) or `final`.
+   * Starts making shots.
+   * @param shotIds The shots.
+   * @param quality `draft` or `final`.
+   * @param onlyMissing Skip shots that already have a take at that quality (for "make the whole scene").
    */
-  make(shotId: string, quality?: Quality): void;
-  /**
-   * Starts the final of an accepted draft.
-   * @param jobId Id of the draft take.
-   */
-  makeFinal(jobId: string): void;
+  make(shotIds: string[], quality: Quality, onlyMissing?: boolean): void;
   /**
    * Accepts a finished take.
    * @param jobId Id of the take.
+   * @param replace Let it take the place of the shot's accepted take at the same quality.
    */
-  accept(jobId: string): void;
+  accept(jobId: string, replace?: boolean): void;
   /**
    * Rejects a take and starts another attempt.
    * @param jobId Id of the take.
    */
   another(jobId: string): void;
+  /**
+   * Puts a failed take back in the queue.
+   * @param jobId Id of the take.
+   */
+  retry(jobId: string): void;
+  /**
+   * Stops a take that is waiting or being made, or puts a failed one aside.
+   * @param jobId Id of the take.
+   */
+  stop(jobId: string): void;
 }
 
 /**
@@ -84,6 +108,7 @@ export function useStudio(initial: StudioState): Studio {
       scenes: next.scenes,
       clips: next.clips,
       takes: next.takes,
+      estimates: next.estimates,
     }));
   }, []);
 
@@ -124,18 +149,20 @@ export function useStudio(initial: StudioState): Studio {
 
   /** Runs a take action, shows what it returns, and reports a refusal in plain words. */
   const act = useCallback(
-    (work: () => Promise<StudioState>) => {
+    (action: TakeAction) => {
       setError(null);
-      work().then(adopt, (cause: Error) => setError(cause.message));
+      window.tapestry.act(action).then(adopt, (cause: Error) => setError(cause.message));
     },
     [adopt],
   );
 
   const actions: ShotActions = {
-    make: (shotId, quality) => act(() => window.tapestry.makeShot(shotId, quality)),
-    makeFinal: (jobId) => act(() => window.tapestry.makeFinal(jobId)),
-    accept: (jobId) => act(() => window.tapestry.acceptTake(jobId)),
-    another: (jobId) => act(() => window.tapestry.anotherTake(jobId)),
+    make: (shotIds, quality, onlyMissing) =>
+      act({ kind: 'make', shotIds, quality, ...(onlyMissing && { onlyMissing }) }),
+    accept: (jobId, replace) => act({ kind: 'accept', jobId, ...(replace && { replace }) }),
+    another: (jobId) => act({ kind: 'another', jobId }),
+    retry: (jobId) => act({ kind: 'retry', jobId }),
+    stop: (jobId) => act({ kind: 'stop', jobId }),
   };
 
   // Background work (a take finishing) changes the project without the interface asking.
@@ -162,5 +189,23 @@ export function useStudio(initial: StudioState): Studio {
     [initial.scriptPath],
   );
 
-  return { state, text, saveStatus, error, edit, addEntity, workspace, saveWorkspace, actions };
+  const making: MakingSettings = {
+    useDrafts: workspace.useDrafts === true,
+    setUseDrafts: (on) => saveWorkspace({ useDrafts: on }),
+    estimates: state.estimates,
+    showTimes: !state.practice,
+  };
+
+  return {
+    state,
+    text,
+    saveStatus,
+    error,
+    edit,
+    addEntity,
+    workspace,
+    saveWorkspace,
+    actions,
+    making,
+  };
 }
