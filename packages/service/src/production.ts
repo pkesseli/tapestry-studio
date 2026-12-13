@@ -1,4 +1,4 @@
-import type { Artifact, GenerationRequest, Id, Job } from '@tapestry/core';
+import type { Artifact, Estimate, GenerationRequest, Id, Job, Quality } from '@tapestry/core';
 import { JobQueue } from '@tapestry/queue';
 import type { QueueOptions } from '@tapestry/queue';
 import type { ProviderManifest } from '@tapestry/providers';
@@ -123,6 +123,30 @@ export class Production {
    */
   unaccept(id: Id<'job'>): Promise<Job> {
     return this.queue.unaccept(id);
+  }
+
+  /**
+   * What one typical shot (five seconds of video) costs and takes at each quality with a provider; a quality the
+   * provider cannot make is left out.
+   * @param providerId The provider new shots use.
+   * @param model The model asked for, if any.
+   */
+  typicalEstimates(providerId: string, model?: string): Partial<Record<Quality, Estimate>> {
+    const found: Partial<Record<Quality, Estimate>> = {};
+    for (const quality of ['draft', 'final'] as const) {
+      const result = this.queue.estimate({
+        capability: 'video',
+        provider: { providerId, ...(model !== undefined && { model }) },
+        prompt: 'A typical shot',
+        references: [],
+        audioInputs: [],
+        durationSeconds: 5,
+        quality,
+        extras: {},
+      });
+      if (result.ok) found[quality] = result.estimate;
+    }
+    return found;
   }
 
   /** Resolves when no work is queued or running. */

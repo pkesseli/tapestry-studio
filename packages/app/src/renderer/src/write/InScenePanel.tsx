@@ -1,13 +1,19 @@
-import type { EntityKind } from '@tapestry/core';
+import type { EntityKind, Scene } from '@tapestry/core';
+import { useState } from 'react';
+import { CastCard } from './CastCard';
 import { KIND_LABEL, displayName } from './format';
+import { newMusicInsertion } from './insertions';
+import type { Insertion } from './insertions';
 import { ShotPanel } from './ShotPanel';
 import type { ShotView } from './shots-view';
 import type { PresentEntity, SceneContents, SceneItem } from './scenes';
-import type { MakingSettings, ShotActions } from './useStudio';
+import type { Studio } from './useStudio';
 
 /** Properties of {@link InScenePanel}. */
 interface InScenePanelProps {
   scene: SceneItem | undefined;
+  /** The same scene as saved in the project (its id and music), once saved. */
+  saved: Scene | undefined;
   contents: SceneContents;
   /** The shots of the scene, in order (empty when the scene has no text yet). */
   shots: readonly ShotView[];
@@ -44,33 +50,48 @@ interface InScenePanelProps {
    * @param name The name as written in the script.
    */
   onAdd(kind: EntityKind, name: string): void;
-  /** What to do with the takes of a shot. */
-  actions: ShotActions;
-  making: MakingSettings;
+  /**
+   * Writes text into the script (a music note for the scene).
+   * @param insertion What to write where.
+   */
+  onInsert(insertion: Insertion): void;
+  studio: Studio;
 }
 
 /**
- * One group of known entities.
- * @param title Group heading.
- * @param items Entities in the group.
+ * One group of known entities, each a card that opens to make its look.
+ * @param props.title Group heading.
+ * @param props.items Entities in the group.
+ * @param props.open Id of the open card.
+ * @param props.onToggle Opens or closes a card.
+ * @param props.studio The project.
  */
-function Group({ title, items }: { title: string; items: PresentEntity[] }) {
+function Group({
+  title,
+  items,
+  open,
+  onToggle,
+  studio,
+}: {
+  title: string;
+  items: PresentEntity[];
+  open: string | null;
+  onToggle(id: string): void;
+  studio: Studio;
+}) {
   if (items.length === 0) return null;
   return (
     <div className="col" style={{ gap: 8 }}>
       <span className="label">{title}</span>
       {items.map(({ entity, mentions }) => (
-        <div className="entity-row" key={entity.id}>
-          <span className={`monogram ${entity.kind}`} aria-hidden="true">
-            {entity.name.charAt(0).toUpperCase()}
-          </span>
-          <div className="grow">
-            <div className="bold">{entity.name}</div>
-            <div className="tiny muted">
-              {KIND_LABEL[entity.kind]} · no look yet · mentioned {mentions}×
-            </div>
-          </div>
-        </div>
+        <CastCard
+          key={entity.id}
+          entity={entity}
+          mentions={mentions}
+          open={open === entity.id}
+          onToggle={() => onToggle(entity.id)}
+          studio={studio}
+        />
       ))}
     </div>
   );
@@ -88,9 +109,13 @@ export function InScenePanel({
   onShowShot,
   onAddLine,
   onAdd,
-  actions,
-  making,
+  saved,
+  onInsert,
+  studio,
 }: InScenePanelProps) {
+  const [open, setOpen] = useState<string | null>(null);
+  const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
+  const group = { open, onToggle: toggle, studio };
   return (
     <aside className="aside" aria-label="In this scene">
       <div className="col" style={{ gap: 4 }}>
@@ -108,14 +133,17 @@ export function InScenePanel({
           onShowDirection={onShowDirection}
           onShowShot={onShowShot}
           onAddLine={onAddLine}
-          actions={actions}
-          making={making}
+          actions={studio.actions}
+          making={studio.making}
+          media={studio.state.media}
+          scene={saved}
+          onAddMusic={() => scene && onInsert(newMusicInsertion(scene.headingEnd))}
         />
       )}
 
-      <Group title="Cast" items={contents.cast} />
-      <Group title="Places" items={contents.places} />
-      <Group title="Things" items={contents.things} />
+      <Group title="Cast" items={contents.cast} {...group} />
+      <Group title="Places" items={contents.places} {...group} />
+      <Group title="Things" items={contents.things} {...group} />
 
       {contents.missing.length > 0 && (
         <div className="col" style={{ gap: 8 }} data-testid="missing">

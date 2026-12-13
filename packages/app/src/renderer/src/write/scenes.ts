@@ -13,6 +13,8 @@ export interface SceneItem {
   start: number;
   /** Where the scene's own heading is. */
   headingStart: number;
+  /** Where the heading line ends; a scene-wide note such as its music goes right after it. */
+  headingEnd: number;
   /** Offset where the next scene begins (or just past the end of the text). */
   end: number;
   /** The scene heading as written, for searching. */
@@ -37,6 +39,9 @@ export interface SceneContents {
   /** Names with no entity yet, one per name and kind. */
   missing: { name: string; kind: EntityKind; count: number }[];
 }
+
+/** What the side panel shows when the cursor is in no scene. */
+export const NO_CONTENTS: SceneContents = { cast: [], places: [], things: [], missing: [] };
 
 /** An act heading (`# Act One`) in the script. */
 export interface ActItem {
@@ -93,6 +98,7 @@ export function sceneItems(analysis: Analysis): SceneItem[] {
       title: sceneTitle(scene.heading.text, scene.heading.locationName, scene.heading.timeOfDay),
       start,
       headingStart: scene.heading.range.start,
+      headingEnd: scene.heading.range.end,
       end,
       heading: scene.heading.text,
       ...(scene.act !== undefined && { act: scene.act }),

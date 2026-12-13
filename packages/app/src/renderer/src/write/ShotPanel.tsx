@@ -1,6 +1,9 @@
+import type { Scene } from '@tapestry/core';
+import type { MediaTake } from '@tapestry/service';
 import { useRef, useState } from 'react';
 import { mediaUrl } from '../../../shared/media-url';
 import { SceneMaking } from './SceneMaking';
+import { SoundRow, latestTake } from './SoundRows';
 import { TakesList } from './TakesList';
 import type { ShotState, ShotView } from './shots-view';
 import type { MakingSettings, ShotActions } from './useStudio';
@@ -39,6 +42,12 @@ interface ShotPanelProps {
   /** What to do with the takes of this shot. */
   actions: ShotActions;
   making: MakingSettings;
+  /** Looks, spoken lines and music of the project. */
+  media: readonly MediaTake[];
+  /** The scene as saved (its id and music), once saved. */
+  scene: Scene | undefined;
+  /** Writes a music note for the scene into the script. */
+  onAddMusic(): void;
 }
 
 /** What the player shows: the shot's footage, or a take the person picked to compare. */
@@ -71,6 +80,9 @@ export function ShotPanel({
   onAddLine,
   actions,
   making,
+  media,
+  scene,
+  onAddMusic,
 }: ShotPanelProps) {
   const [continuous, setContinuous] = useState(false);
   const [picked, setPicked] = useState<{ shot: number; jobId: string } | null>(null);
@@ -214,6 +226,20 @@ export function ShotPanel({
         actions={actions}
       />
 
+      {shot.kind === 'line' && (
+        <SoundRow
+          label={`Spoken line${shot.speaker ? ` · ${shot.speaker}` : ''}`}
+          take={shot.id ? latestTake(media, shot.id, 'speech') : undefined}
+          showTimes={making.showTimes}
+          makeLabel="Read it aloud"
+          againLabel="Read it again"
+          onMake={() => shot.id && actions.speech([shot.id], true)}
+          {...(!shot.readable && {
+            blocked: `Add ${shot.speaker ?? 'the speaker'} to the cast to hear this line.`,
+          })}
+        />
+      )}
+
       <blockquote className="shot-quote">
         <button
           type="button"
@@ -224,6 +250,12 @@ export function ShotPanel({
           {shot.action}
         </button>
       </blockquote>
+      {shot.withoutLook.length > 0 && (
+        <div className="tiny look-warning">
+          No picture yet for {shot.withoutLook.join(', ')}: they may look different in every shot.
+          Open them below to make one.
+        </div>
+      )}
       {shot.people.length > 0 && (
         <div className="row wrap" style={{ gap: 6 }}>
           <span className="tiny muted">In this shot</span>
@@ -280,7 +312,14 @@ export function ShotPanel({
         </span>
       </div>
 
-      <SceneMaking shots={shots} making={making} actions={actions} />
+      <SceneMaking
+        shots={shots}
+        making={making}
+        actions={actions}
+        media={media}
+        scene={scene}
+        onAddMusic={onAddMusic}
+      />
     </div>
   );
 }

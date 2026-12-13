@@ -1,3 +1,5 @@
+import { FilmButton } from './FilmButton';
+
 /** The sections of the app. Only Write exists so far; the others say what is coming. */
 const TABS = ['Write', 'Library', 'Queue', 'Music'] as const;
 
@@ -14,7 +16,7 @@ export function PracticeBand() {
 }
 
 /**
- * The top bar: brand, project name and section tabs.
+ * The top bar: brand, project name, section tabs, and making the film.
  * @param props.projectName Name of the open project.
  */
 export function TopBar({ projectName }: { projectName: string }) {
@@ -52,6 +54,8 @@ export function TopBar({ projectName }: { projectName: string }) {
           ),
         )}
       </nav>
+      <span className="grow" />
+      <FilmButton />
     </header>
   );
 }

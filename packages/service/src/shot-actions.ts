@@ -2,6 +2,8 @@ import { finalRequestFromDraft, isLiveTake, shotNeeds } from '@tapestry/core';
 import type { Entity, Id, Job, ProjectData, Quality } from '@tapestry/core';
 import type { ProviderManifest } from '@tapestry/providers';
 import { composeShot } from './compose';
+import { VOICES } from './compose-media';
+import { chooseVoice, startLook, startMusic, startSpeech, useLook } from './media-actions';
 import type { Production } from './production';
 
 /** What the shot actions need from the service. */
@@ -17,6 +19,11 @@ export interface ActionContext {
   model?: string;
   /** A seed for a new take. */
   newSeed(): number;
+  /**
+   * Puts a changed or new entity into the project (it is saved after the action).
+   * @param entity The entity.
+   */
+  replaceEntity(entity: Entity): void;
 }
 
 /**
@@ -35,10 +42,25 @@ export type TakeAction =
   /** Put a failed take back in the queue. */
   | { kind: 'retry'; jobId: string }
   /** Stop a take that is waiting or being made, or put a failed one aside. */
-  | { kind: 'stop'; jobId: string };
+  | { kind: 'stop'; jobId: string }
+  /** Make a reference picture of a character, place or prop. */
+  | { kind: 'look'; entityId: string }
+  /** Make a finished picture the look of its entity. */
+  | { kind: 'use-look'; jobId: string }
+  /** Read the lines of the given shots aloud (shots that are not lines are skipped); `again` reads them anew. */
+  | { kind: 'speech'; shotIds: string[]; again?: boolean }
+  /** Make a scene's music from its `[[music: ...]]` note. */
+  | { kind: 'music'; sceneId: string }
+  /** Choose the voice a character speaks with. */
+  | { kind: 'voice'; entityId: string; voiceId: string }
+  /** Describe how a character, place or prop looks (used for its pictures and in every shot it is in). */
+  | { kind: 'describe'; entityId: string; text: string };
 
 /** The longest list of shots one action may name. */
 const MAX_SHOTS = 500;
+
+/** The longest description of a character, place or prop. */
+const MAX_TEXT = 4000;
 
 /**
  * Checks an action that came from outside (the renderer is sandboxed, but its messages are validated at the boundary).
@@ -49,6 +71,26 @@ export function parseTakeAction(value: unknown): TakeAction | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const v = value as Record<string, unknown>;
   const isId = (id: unknown): id is string => typeof id === 'string' && id.length > 0;
+  const ids = (list: unknown): list is string[] =>
+    Array.isArray(list) && list.length <= MAX_SHOTS && list.every(isId);
+  switch (v['kind']) {
+    case 'speech':
+      if (!ids(v['shotIds']) || (v['again'] !== undefined && typeof v['again'] !== 'boolean'))
+        return undefined;
+      return { kind: 'speech', shotIds: v['shotIds'], ...(v['again'] === true && { again: true }) };
+    case 'music':
+      return isId(v['sceneId']) ? { kind: 'music', sceneId: v['sceneId'] } : undefined;
+    case 'look':
+      return isId(v['entityId']) ? { kind: 'look', entityId: v['entityId'] } : undefined;
+    case 'voice':
+      return isId(v['entityId']) && VOICES.some((voice) => voice.id === v['voiceId'])
+        ? { kind: 'voice', entityId: v['entityId'], voiceId: v['voiceId'] as string }
+        : undefined;
+    case 'describe':
+      return isId(v['entityId']) && typeof v['text'] === 'string' && v['text'].length <= MAX_TEXT
+        ? { kind: 'describe', entityId: v['entityId'], text: v['text'] }
+        : undefined;
+  }
   if (v['kind'] === 'make') {
     const { shotIds, quality, onlyMissing } = v;
     if (!Array.isArray(shotIds) || shotIds.length > MAX_SHOTS || !shotIds.every(isId))
@@ -63,6 +105,7 @@ export function parseTakeAction(value: unknown): TakeAction | undefined {
     case 'accept':
       if (v['replace'] !== undefined && typeof v['replace'] !== 'boolean') return undefined;
       return { kind: 'accept', jobId, ...(v['replace'] === true && { replace: true }) };
+    case 'use-look':
     case 'final':
     case 'another':
     case 'retry':
@@ -86,7 +129,29 @@ export async function runAction(context: ActionContext, action: TakeAction): Pro
         if (action.onlyMissing && !shotNeeds(takesFor(context, shotId), action.quality)) continue;
         await startShot(context, shotId, action.quality);
       }
+      // A spoken line is read aloud as soon as its shot is made; the reading is laid over the video in the film.
+      return startSpeech(context, action.shotIds);
+    case 'look':
+      return startLook(context, action.entityId);
+    case 'use-look':
+      return useLook(context, action.jobId);
+    case 'speech':
+      return startSpeech(context, action.shotIds, action.again === true);
+    case 'music':
+      return startMusic(context, action.sceneId);
+    case 'voice':
+      return chooseVoice(context, action.entityId, action.voiceId);
+    case 'describe': {
+      const entity = context.data.entities.find((e) => e.id === action.entityId);
+      if (!entity) throw new Error('That character, place or prop does not exist any more');
+      const text = action.text.trim();
+      context.replaceEntity(
+        entity.kind === 'character'
+          ? { ...entity, appearance: text }
+          : { ...entity, description: text },
+      );
       return;
+    }
     case 'final':
       return startFinal(context, action.jobId);
     case 'accept':
@@ -131,7 +196,7 @@ const qualityOf = (job: Job): Quality => job.request.quality ?? 'final';
 function takesFor(context: ActionContext, shotId: string) {
   return context.production
     .jobs()
-    .filter((job) => job.targetId === shotId)
+    .filter((job) => job.targetId === shotId && job.request.capability === 'video')
     .map((job) => ({ job, quality: qualityOf(job), state: job.state }));
 }
 

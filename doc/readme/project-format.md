@@ -14,7 +14,7 @@ my-film/
   jobs/<id>.json          queue records (state, request, estimate, provider job id, history)
   artifacts/<id>/         media files + artifact.json (provenance, content hash, accepted flag)
   timeline/*.json         ordered clips/tracks referencing accepted artifacts
-  exports/                rendered outputs (git-ignored by default)
+  exports/                finished films (`<project name>.mp4`, from "Make the film"; git-ignored by default)
 ```
 
 Text and JSON are git-friendly; large media in `artifacts/` and `entities/**/ref` is git-ignored by default with an
@@ -62,6 +62,11 @@ Kind-specific:
   (`validateProject`: dangling ids, alias conflicts, timeline clips must reference *accepted* artifacts).
 - **I/O is behind `FsPort`.** `core` has an in-memory implementation; `@tapestry/fs-node` has the disk one (atomic
   temp-file-and-rename writes, refuses paths escaping the project folder).
+- **What a job is for** is its `targetId` and capability: a shot's video or spoken line (`speech`), a scene's
+  `music`, or an entity's picture (`image`, its "look"). Using a look accepts that picture and makes it the entity's
+  only canonical sheet entry. A character's voice is a voice entity (`providerVoice`) linked by `voiceId`.
+  `Scene.music` comes from `[[music: ...]]` notes; `RequestReference.label` names who a picture shows. All additive and
+  optional: format version 1, no migration.
 - **Drafts and finals (plan 09b).** `GenerationRequest.quality` is `draft` or `final` (absent means `final`, a direct
   render) and `Job.sourceJobId` names the accepted draft a final follows. Both are optional, so old projects load
   unchanged and the format stays at version 1 without a migration. The final is a *fresh render* with the draft's prompt,

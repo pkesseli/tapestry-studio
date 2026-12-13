@@ -1,3 +1,5 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GenerationRequest } from '@tapestry/core';
 import { expect, test } from 'vitest';
@@ -85,14 +87,53 @@ test('prompts are passed as one argument and cannot become options', () => {
   expect(args).toContain(' --model /etc; rm -rf ~');
 });
 
-test('references that LTX cannot use are noted', () => {
-  const [draft] = ltxRunners(layout);
-  if (!draft) throw new Error('missing runner');
-  const { plan } = command(
-    draft,
-    video({ quality: 'draft', references: [{ path: 'a.png', mediaType: 'image', role: 'face' }] }),
-  );
-  expect(plan.notes?.[0]).toMatch(/ignores reference pictures/);
+test('pictures of the cast become a keyframe that LTX starts from, at half size for a draft', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tapestry-models-'));
+  const tool = join(root, 'mflux', '.venv', 'bin');
+  mkdirSync(tool, { recursive: true });
+  writeFileSync(join(tool, 'mflux-generate-flux2-edit'), '');
+  const [draft, final] = ltxRunners({ models: root, repo: '/repo' });
+  if (!draft || !final) throw new Error('missing runner');
+  const request = video({
+    references: [{ path: 'maria.png', mediaType: 'image', role: 'face', label: 'Maria' }],
+  });
+  const inputs = [{ path: 'maria.png', file: '/job/inputs/0.png', mediaType: 'image' as const }];
+  const plan = final.plan({ request, jobDir: '/job', inputs });
+  const [keyframe, render] = plan.steps;
+  expect(keyframe?.command).toContain('mflux-generate-flux2-edit');
+  expect(keyframe?.args).toContain('/job/inputs/0.png');
+  expect(keyframe?.args.join(' ')).toContain('Picture 1 shows Maria.');
+  const start = render?.args.indexOf('--image') ?? -1;
+  expect(render?.args.slice(start, start + 4)).toEqual([
+    '--image',
+    join('/job', 'keyframe.png'),
+    '0',
+    '1.0',
+  ]);
+  expect(plan.notes).toBeUndefined();
+
+  const half = draft.plan({ request: { ...request, quality: 'draft' }, jobDir: '/job', inputs });
+  const args = half.steps[1]?.args ?? [];
+  expect(args.slice(args.indexOf('-H'), args.indexOf('-H') + 4)).toEqual([
+    '-H',
+    '240',
+    '-W',
+    '416',
+  ]);
+});
+
+test('without the keyframe tool, pictures are noted as unused and the shot is made from text', () => {
+  const [draft, final] = ltxRunners(layout);
+  if (!draft || !final) throw new Error('missing runner');
+  const request = video({ references: [{ path: 'a.png', mediaType: 'image', role: 'face' }] });
+  const inputs = [{ path: 'a.png', file: '/job/inputs/0.png', mediaType: 'image' as const }];
+  const plan = final.plan({ request, jobDir: '/job', inputs });
+  expect(plan.steps).toHaveLength(1);
+  expect(plan.notes?.[0]).toMatch(/keyframe tool .* not installed/);
+  // A shot without pictures has nothing to note.
+  expect(
+    draft.plan({ request: video({ quality: 'draft' }), jobDir: '/job', inputs: [] }).notes,
+  ).toEqual([]);
 });
 
 test('MiniMax H3 needs pictures, tags them and converts its output to mp4', () => {

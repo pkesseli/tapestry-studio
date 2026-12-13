@@ -11,6 +11,14 @@ const api: TapestryApi = {
   saveWorkspace: (update) => ipcRenderer.invoke(IPC_CHANNELS.saveWorkspace, update),
   exportScript: (keepDirections) => ipcRenderer.invoke(IPC_CHANNELS.exportScript, keepDirections),
   act: (action) => ipcRenderer.invoke(IPC_CHANNELS.act, action),
+  filmPlan: () => ipcRenderer.invoke(IPC_CHANNELS.filmPlan),
+  makeFilm: () => ipcRenderer.invoke(IPC_CHANNELS.makeFilm),
+  showFilm: (path) => ipcRenderer.invoke(IPC_CHANNELS.showFilm, path),
+  onFilmProgress: (listener) => {
+    const handler = (_event: unknown, done: number, total: number): void => listener(done, total);
+    ipcRenderer.on(IPC_CHANNELS.filmProgress, handler);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.filmProgress, handler);
+  },
   onChange: (listener) => {
     const handler = (): void => listener();
     ipcRenderer.on(IPC_CHANNELS.changed, handler);

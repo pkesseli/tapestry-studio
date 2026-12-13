@@ -23,6 +23,12 @@ export interface ShotView {
   blockEnd: number;
   /** Names of the characters, places and props in the shot. */
   people: string[];
+  /** Those of them without a picture yet: they may look different in every shot. */
+  withoutLook: string[];
+  /** Who speaks, for a spoken line. */
+  speaker?: string;
+  /** True when the line can be read aloud: it is a spoken line and its speaker is in the cast. */
+  readable: boolean;
   /** The video made for the shot, if any. */
   clip?: SceneClip;
   /** Id of the saved shot this one matches, once the script has been saved far enough to have one. */
@@ -48,7 +54,7 @@ export function shotViews(
   entities: readonly Entity[],
   takes: readonly ShotTake[] = [],
 ): ShotView[] {
-  const byId = new Map(entities.map((entity) => [entity.id as string, entity.name]));
+  const byId = new Map(entities.map((entity) => [entity.id as string, entity]));
   return planShots(parsed).map((planned, index) => {
     const match = saved?.shots.find((shot) => shotKey(shot.action) === planned.key);
     const clip = match ? clips.find((c) => c.shotId === match.id) : undefined;
@@ -61,7 +67,13 @@ export function shotViews(
       start: planned.range.start,
       end: planned.range.end,
       blockEnd: Math.max(planned.range.end, planned.noteEnd ?? 0),
-      people: (match?.referenceEntityIds ?? []).flatMap((id) => byId.get(id) ?? []),
+      people: (match?.referenceEntityIds ?? []).flatMap((id) => byId.get(id)?.name ?? []),
+      withoutLook: (match?.referenceEntityIds ?? []).flatMap((id) => {
+        const entity = byId.get(id);
+        return entity && entity.canonicalSheet.length === 0 ? [entity.name] : [];
+      }),
+      ...(planned.speaker !== undefined && { speaker: planned.speaker }),
+      readable: (match?.dialogue.length ?? 0) > 0,
       ...(clip && { clip }),
       ...(match && { id: match.id }),
       takes: match ? takes.filter((take) => take.shotId === match.id) : [],

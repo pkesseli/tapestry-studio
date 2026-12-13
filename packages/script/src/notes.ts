@@ -11,10 +11,15 @@ export interface FountainNote {
    * model. Plain notes are private reminders and are never sent anywhere.
    */
   direction: boolean;
+  /** True for `[[music: ...]]`: what the scene's music should be. Sent to the music model. */
+  music: boolean;
 }
 
 /** The marker that turns a note into a direction. */
 const DIRECTION_PREFIX = /^\s*(?:direction|dir)\s*:\s*/i;
+
+/** The marker that turns a note into the scene's music. */
+const MUSIC_PREFIX = /^\s*music\s*:\s*/i;
 
 /**
  * Finds the notes of a screenplay, skipping anything inside `/* ... *\/` boneyard.
@@ -31,10 +36,13 @@ export function extractNotes(source: string): FountainNote[] {
     if (hidden.some((range) => start >= range.start && start < range.end)) continue;
     const inner = match[1] ?? '';
     const direction = DIRECTION_PREFIX.test(inner);
+    const music = !direction && MUSIC_PREFIX.test(inner);
+    const prefix = direction ? DIRECTION_PREFIX : music ? MUSIC_PREFIX : undefined;
     notes.push({
-      text: (direction ? inner.replace(DIRECTION_PREFIX, '') : inner).trim(),
+      text: (prefix ? inner.replace(prefix, '') : inner).trim(),
       range: { start, end: start + match[0].length },
       direction,
+      music,
     });
   }
   return notes;
@@ -46,4 +54,12 @@ export function extractNotes(source: string): FountainNote[] {
  */
 export function directionNote(text = ''): string {
   return `[[direction: ${text}]]`;
+}
+
+/**
+ * Text that inserts a music note for a scene.
+ * @param text What the music should be; may be empty.
+ */
+export function musicNote(text = ''): string {
+  return `[[music: ${text}]]`;
 }

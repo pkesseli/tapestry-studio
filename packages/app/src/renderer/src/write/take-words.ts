@@ -16,6 +16,17 @@ export function aboutTime(seconds: number): string {
 }
 
 /**
+ * The length of a finished film or clip: "45 seconds", "3 min 20 s".
+ * @param seconds Length in seconds.
+ */
+export function lengthWords(seconds: number): string {
+  const total = Math.round(seconds);
+  if (total < 60) return `${total} seconds`;
+  const rest = total % 60;
+  return rest === 0 ? `${total / 60} min` : `${Math.floor(total / 60)} min ${rest} s`;
+}
+
+/**
  * What something costs, as a sentence fragment (doc/readme/ux.md: costs are written as sentences).
  * @param cost Cost in US dollars.
  */

@@ -4,6 +4,7 @@ import { ProjectService, STARTER_PROJECT_NAME } from '@tapestry/service';
 import { BrowserWindow, app, dialog, protocol } from 'electron';
 import { MEDIA_SCHEME } from '../shared/media-url';
 import { engineOptions } from './engine';
+import { registerFilmIpc } from './film';
 import { registerIpc } from './ipc';
 import { serveMedia } from './media-protocol';
 
@@ -57,7 +58,9 @@ function createWindow(): void {
 void app.whenReady().then(async () => {
   try {
     const folder = projectFolder();
-    registerIpc(await ProjectService.open(new NodeFs(folder), engineOptions(process.env)));
+    const service = await ProjectService.open(new NodeFs(folder), engineOptions(process.env));
+    registerIpc(service);
+    registerFilmIpc(service, folder);
     protocol.handle(MEDIA_SCHEME, (request) => serveMedia(folder, request));
   } catch (error) {
     dialog.showErrorBox('Tapestry Studio cannot open your project', (error as Error).message);

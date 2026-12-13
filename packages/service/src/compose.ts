@@ -84,7 +84,7 @@ export function composeShot(input: ComposeInput): ComposedShot {
   const candidates: RequestReference[] = present.flatMap((entity) =>
     entity.references
       .filter((ref) => entity.canonicalSheet.includes(ref.path))
-      .map(({ path, mediaType, role }) => ({ path, mediaType, role })),
+      .map(({ path, mediaType, role }) => ({ path, mediaType, role, label: entity.name })),
   );
   const { selected, dropped } = selectReferences(candidates, manifest.limits.video ?? {});
   const limit = manifest.limits.video?.maxDurationSeconds;

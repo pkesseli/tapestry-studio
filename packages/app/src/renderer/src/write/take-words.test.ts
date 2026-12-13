@@ -1,6 +1,13 @@
 import type { ShotTake } from '@tapestry/service';
 import { expect, test } from 'vitest';
-import { aboutTime, costWords, planWords, secondsLeft, takeStatus } from './take-words';
+import {
+  aboutTime,
+  costWords,
+  lengthWords,
+  planWords,
+  secondsLeft,
+  takeStatus,
+} from './take-words';
 
 /**
  * A take with defaults.
@@ -61,4 +68,10 @@ test('the time left for a scene adds the waiting takes to what is left of the ru
     take({ state: 'rendered', estimateSeconds: 170 }),
   ];
   expect(secondsLeft(takes, at(70))).toBe(270);
+});
+
+test('a film length is said exactly', () => {
+  expect(lengthWords(31.4)).toBe('31 seconds');
+  expect(lengthWords(200)).toBe('3 min 20 s');
+  expect(lengthWords(120)).toBe('2 min');
 });

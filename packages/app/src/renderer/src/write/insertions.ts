@@ -151,6 +151,15 @@ export function newDirectionInsertion(offset: number): Insertion {
 }
 
 /**
+ * An empty `[[music: ]]` note for a scene, on its own line under the heading, with the cursor inside.
+ * @param offset Where the scene heading line ends.
+ */
+export function newMusicInsertion(offset: number): Insertion {
+  const text = '\n\n[[music: ]]';
+  return { offset, text, select: { from: text.length - 2, to: text.length - 2 } };
+}
+
+/**
  * A new act heading in front of an existing scene, so that scene (and those after it) start the act.
  * @param sceneStart Where the scene begins.
  * @param actsBefore How many acts come before it.

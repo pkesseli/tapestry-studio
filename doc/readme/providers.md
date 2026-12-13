@@ -104,6 +104,20 @@ Use the Mac's IP address if `<name>.local` does not resolve on Windows; the pinn
 name. Never forward the port on the router. `TAPESTRY_VIDEO_MODEL=minimax-h3-r2v` sends video to MiniMax, which needs
 reference pictures (plan 07). The Mac stays a shared computer: the server only runs while someone starts it.
 
+## The local film path (2026-12-13)
+
+- **Consistency on the Mac:** LTX 2.3 has no identity input, so a shot whose cast has pictures first gets a keyframe:
+  FLUX.2 klein (`mflux-generate-flux2-edit --image-paths`) draws the first frame from up to three pictures, and LTX
+  starts from it (`generate --distilled --image <file> 0 1.0`). Both flags are from the tools' docs (ltx-2-mlx CLI on
+  main, mflux README on main), UNVERIFIED on the Mac: mflux 0.24.0 may predate the edit command. Without it the server
+  says so and renders from text.
+- **Lip sync:** ltx-2-mlx has `a2v` (video conditioned on given audio, with a start image), documented as "dev +
+  CFG"; whether it works with the distilled int4 pack is UNVERIFIED. Until then a spoken line (Kokoro) is laid over the
+  shot's video, whose own sound is dropped; the last frame is held when the line is longer than the clip.
+- **Assembly** runs on the laptop with ffmpeg as an external program (`@tapestry/media`): every shot becomes a
+  1280x720, 24 fps, AAC piece so pieces join without re-encoding; music at 30 % under the scene. Development uses
+  conda-forge's ffmpeg 9.1 in the project environment (a GPL build: fine for development, plan 19 ships an LGPL one).
+
 ## Rules for adding a provider
 
 1. Manifest includes license/terms URL; app shows it before first use.

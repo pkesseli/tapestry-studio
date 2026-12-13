@@ -196,3 +196,12 @@ test('re-parsing a song keeps ids, the arrangement grid and the scored scene; te
     [sampleId('ins', 1), 'strummed'],
   ]);
 });
+
+test('a music note anywhere in a scene becomes the scene music; scenes without one have none', () => {
+  const text =
+    'INT. HARBOR - NIGHT\n\n[[music: low strings]]\n\nFog.\n\n[[music: slow]]\n\nEXT. DECK - DAY\n\nSun.\n';
+  const [harbor, deck] = scenesOf(text);
+  expect(harbor?.music).toBe('low strings slow');
+  expect(deck?.music).toBeUndefined();
+  expect(harbor?.shots.map((s) => s.direction)).toEqual([undefined]);
+});

@@ -26,7 +26,14 @@ import {
   newLineInsertion,
   newSceneInsertion,
 } from './insertions';
-import { actItems, activeSceneIndex, contentsOf, sceneContentEnd, sceneItems } from './scenes';
+import {
+  NO_CONTENTS,
+  actItems,
+  activeSceneIndex,
+  contentsOf,
+  sceneContentEnd,
+  sceneItems,
+} from './scenes';
 import type { SceneItem } from './scenes';
 import { activeShotIndex, shotViews } from './shots-view';
 import type { ShotView } from './shots-view';
@@ -114,13 +121,7 @@ export function WriteSection({ initial }: { initial: StudioState }) {
   );
   const contents = useMemo(
     () =>
-      activeScene
-        ? contentsOf(activeScene, analysis.mentions, studio.state.entities)
-        : contentsOf(
-            { number: 0, title: '', start: 0, headingStart: 0, end: 0, heading: '', names: [] },
-            [],
-            [],
-          ),
+      activeScene ? contentsOf(activeScene, analysis.mentions, studio.state.entities) : NO_CONTENTS,
     [activeScene, analysis, studio.state.entities],
   );
 
@@ -366,8 +367,9 @@ export function WriteSection({ initial }: { initial: StudioState }) {
         onShowShot={(index) => withShot(index, (s) => editor.current?.focusAt(s.start))}
         onAddLine={addLine}
         onAdd={(kind, name) => add(kind, name)}
-        actions={studio.actions}
-        making={studio.making}
+        saved={savedScenes[activeIndex]}
+        onInsert={(insertion) => editor.current?.insertAt(insertion)}
+        studio={studio}
       />
 
       {popup && (

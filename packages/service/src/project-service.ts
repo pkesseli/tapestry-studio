@@ -17,16 +17,21 @@ import type {
   Scene,
   Workspace,
 } from '@tapestry/core';
-import { ProviderRegistry, mockProviderDefinition } from '@tapestry/providers';
+import type { ProviderRegistry } from '@tapestry/providers';
 import type { ProviderManifest } from '@tapestry/providers';
 import type { QueueOptions } from '@tapestry/queue';
 import { analyze, deriveScenes, exportScreenplay } from '@tapestry/script';
 import type { ExportOptions } from '@tapestry/script';
-import { clipsOf, planSampleFootage, takesOf } from './footage';
-import type { SampleClip, SceneClip, ShotTake } from './footage';
+import { VOICES, voiceOf } from './compose-media';
+import type { VoiceOption } from './compose-media';
+import { planFilm } from './film';
+import type { FilmPlan } from './film';
+import { clipsOf, mediaTakesOf, planSampleFootage, takesOf } from './footage';
+import type { MediaTake, SampleClip, SceneClip, ShotTake } from './footage';
 import { Production } from './production';
 import { runAction } from './shot-actions';
 import type { ActionContext, TakeAction } from './shot-actions';
+import { defaultRegistry, readWorkspace } from './setup';
 import { MAIN_SCRIPT, STARTER_PROJECT_NAME, STARTER_SCREENPLAY } from './starter';
 
 /** What the Write section shows: the screenplay, who is in the cast, and the scenes derived from the text. */
@@ -47,6 +52,12 @@ export interface StudioState {
   practice: boolean;
   /** What making one typical shot costs at each quality; absent when the provider cannot make that quality. */
   estimates: Partial<Record<Quality, Estimate>>;
+  /** Looks of the cast, spoken lines and scene music, made or being made. */
+  media: MediaTake[];
+  /** Voices a character can be given. */
+  voices: readonly VoiceOption[];
+  /** The voice each character speaks with (chosen, or picked for it until one is chosen), by character id. */
+  castVoices: Record<string, { id: string; chosen: boolean }>;
 }
 
 /** Options for creating a project that does not exist yet. */
@@ -69,27 +80,6 @@ export interface OpenOptions {
 
 /** Saves that leave the job and artifact files to the queue, which owns them while the app runs. */
 const QUEUE_OWNS = { leaveQueueFiles: true } as const;
-
-/**
- * Reads the remembered workspace. A missing or damaged file never blocks opening a project: it only means starting fresh.
- * @param fs Project file system.
- */
-async function readWorkspace(fs: FsPort): Promise<Workspace> {
-  try {
-    const parsed = WorkspaceSchema.safeParse(JSON.parse(await fs.readText(WORKSPACE_FILE)));
-    if (parsed.success) return parsed.data;
-  } catch {
-    // No workspace yet, or unreadable: start fresh.
-  }
-  return { collapsedActs: [] };
-}
-
-/** The providers every project has: the mock provider, which makes placeholder media for practice mode. */
-function defaultRegistry(): ProviderRegistry {
-  const registry = new ProviderRegistry();
-  registry.register(mockProviderDefinition);
-  return registry;
-}
 
 /** Script files live in `script/` and have simple names; anything else is refused. */
 const SCRIPT_PATH = /^script\/[A-Za-z0-9._-]+$/;
@@ -169,30 +159,23 @@ export class ProjectService {
       takes: takesOf(this.data),
       workspace: this.workspace,
       practice: (this.options.providerId ?? 'mock') === 'mock',
-      estimates: this.estimates(),
+      estimates: this.production.typicalEstimates(
+        this.options.providerId ?? 'mock',
+        this.options.model,
+      ),
+      media: mediaTakesOf(this.data),
+      voices: VOICES,
+      castVoices: Object.fromEntries(
+        this.data.entities
+          .filter((e) => e.kind === 'character')
+          .map((e) => [e.id, voiceOf(e, this.data.entities)]),
+      ),
     };
   }
 
-  /** What one typical shot (five seconds) costs at each quality with the provider new shots use. */
-  private estimates(): Partial<Record<Quality, Estimate>> {
-    const found: Partial<Record<Quality, Estimate>> = {};
-    for (const quality of ['draft', 'final'] as const) {
-      const result = this.production.queue.estimate({
-        capability: 'video',
-        provider: {
-          providerId: this.options.providerId ?? 'mock',
-          ...(this.options.model !== undefined && { model: this.options.model }),
-        },
-        prompt: 'A typical shot',
-        references: [],
-        audioInputs: [],
-        durationSeconds: 5,
-        quality,
-        extras: {},
-      });
-      if (result.ok) found[quality] = result.estimate;
-    }
-    return found;
+  /** What the film would be made of right now, and what is still missing. */
+  filmPlan(): FilmPlan {
+    return planFilm(this.data);
   }
 
   /**
@@ -274,7 +257,22 @@ export class ProjectService {
    */
   act(action: TakeAction): Promise<StudioState> {
     return this.serialize(async () => {
-      await runAction(this.context(), action);
+      let castChanged = false;
+      await runAction(
+        {
+          ...this.context(),
+          replaceEntity: (entity) => {
+            const others = this.data.entities.filter((e) => e.id !== entity.id);
+            this.data = { ...this.data, entities: [...others, entity] };
+            castChanged = true;
+          },
+        },
+        action,
+      );
+      if (castChanged) {
+        this.rederive();
+        await saveProject(this.fs, this.data, QUEUE_OWNS);
+      }
       return this.refreshed();
     });
   }
@@ -328,6 +326,9 @@ export class ProjectService {
       providerId: this.options.providerId ?? 'mock',
       ...(this.options.model !== undefined && { model: this.options.model }),
       newSeed: () => this.newSeed(),
+      replaceEntity: () => {
+        throw new Error('Changing the cast needs act()');
+      },
     };
   }
 

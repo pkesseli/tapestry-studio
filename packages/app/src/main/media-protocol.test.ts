@@ -38,3 +38,13 @@ test('rejects ranges that cannot be satisfied', () => {
   expect(parseRange('bytes=-', 100)).toBe('invalid');
   expect(parseRange('items=0-1', 100)).toBe('invalid');
 });
+
+test('serves finished films from the exports folder, and nothing else there', () => {
+  expect(mediaPathOf('tapestry-media://project/exports/Demo%20Film.mp4')).toBe(
+    'exports/Demo Film.mp4',
+  );
+  expect(mediaPathOf('tapestry-media://project/exports/..%2Fproject.json')).toBeUndefined();
+  expect(mediaPathOf('tapestry-media://project/exports/notes.txt')).toBeUndefined();
+  expect(mediaPathOf('tapestry-media://project/exports/sub/film.mp4')).toBeUndefined();
+  expect(mediaPathOf('tapestry-media://project/exports/.hidden.mp4')).toBeUndefined();
+});

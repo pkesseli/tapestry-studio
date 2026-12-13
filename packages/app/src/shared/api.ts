@@ -1,5 +1,5 @@
 import type { NewEntityInput, Workspace } from '@tapestry/core';
-import type { StudioState, TakeAction } from '@tapestry/service';
+import type { FilmPlan, StudioState, TakeAction } from '@tapestry/service';
 
 /** Names of the IPC channels between the renderer and the main process. One per use case. */
 export const IPC_CHANNELS = {
@@ -9,9 +9,22 @@ export const IPC_CHANNELS = {
   saveWorkspace: 'studio:save-workspace',
   exportScript: 'studio:export-script',
   act: 'studio:act',
+  filmPlan: 'studio:film-plan',
+  makeFilm: 'studio:make-film',
+  showFilm: 'studio:show-film',
+  /** Sent by the main process while the film is being put together: steps done and total. */
+  filmProgress: 'studio:film-progress',
   /** Sent by the main process (not invoked by the renderer) when background work changed something. */
   changed: 'studio:changed',
 } as const;
+
+/** A finished film. */
+export interface FilmResult {
+  /** Project-relative path of the video file. */
+  path: string;
+  /** Its length. */
+  seconds: number;
+}
 
 /**
  * The only way the interface reaches the project. The renderer gets this as `window.tapestry`; the main process
@@ -51,6 +64,21 @@ export interface TapestryApi {
    * @param action What to do.
    */
   act(action: TakeAction): Promise<StudioState>;
+  /** What the film would be made of right now, and what is missing. */
+  filmPlan(): Promise<FilmPlan>;
+  /** Puts the film together from everything made so far (needs ffmpeg). */
+  makeFilm(): Promise<FilmResult>;
+  /**
+   * Shows a finished film in the file manager.
+   * @param path Project-relative path from {@link makeFilm}.
+   */
+  showFilm(path: string): Promise<void>;
+  /**
+   * Listens for progress while the film is put together.
+   * @param listener Called with steps done and the total.
+   * @returns A function that stops listening.
+   */
+  onFilmProgress(listener: (done: number, total: number) => void): () => void;
   /**
    * Listens for changes made by background work (a take finished or failed).
    * @param listener Called with no arguments; ask for the state again.

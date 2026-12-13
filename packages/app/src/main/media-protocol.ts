@@ -4,8 +4,9 @@ import { extname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { MEDIA_SCHEME } from '../shared/media-url';
 
-/** Only files inside an artifact folder are served: `artifacts/<artifact id>/<file name>`. */
-const MEDIA_PATH = /^artifacts\/art_[0-9A-Z]{26}\/[A-Za-z0-9._-]+$/;
+/** Only files inside an artifact folder are served (`artifacts/<artifact id>/<file name>`), and finished films. */
+const MEDIA_PATH =
+  /^(?:artifacts\/art_[0-9A-Z]{26}\/[A-Za-z0-9._-]+|exports\/[\p{L}\p{N} _-][\p{L}\p{N} ._-]*\.mp4)$/u;
 
 /** Content types of the media files the project can hold. */
 const CONTENT_TYPES: Record<string, string> = {
@@ -18,7 +19,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 /**
- * Turns a media URL into a project-relative path, refusing anything outside the artifact folders.
+ * Turns a media URL into a project-relative path, refusing anything outside the artifact folders and finished films.
  * @param url Request URL (`tapestry-media://project/artifacts/art_…/clip.mp4`).
  * @returns The relative path, or `undefined` when the URL is not an allowed media path.
  */

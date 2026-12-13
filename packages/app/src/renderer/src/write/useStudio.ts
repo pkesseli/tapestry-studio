@@ -85,6 +85,39 @@ export interface ShotActions {
    * @param jobId Id of the take.
    */
   stop(jobId: string): void;
+  /**
+   * Makes a reference picture of a character, place or prop.
+   * @param entityId The entity.
+   */
+  look(entityId: string): void;
+  /**
+   * Makes a finished picture the look of its entity.
+   * @param jobId The picture take.
+   */
+  useLook(jobId: string): void;
+  /**
+   * Describes how a character, place or prop looks.
+   * @param entityId The entity.
+   * @param text The description.
+   */
+  describe(entityId: string, text: string): void;
+  /**
+   * Chooses the voice a character speaks with.
+   * @param entityId The character.
+   * @param voiceId A voice from the state's list.
+   */
+  voice(entityId: string, voiceId: string): void;
+  /**
+   * Reads spoken lines aloud.
+   * @param shotIds The shots (those that are not lines are skipped).
+   * @param again Read them anew even if a reading exists.
+   */
+  speech(shotIds: string[], again?: boolean): void;
+  /**
+   * Makes a scene's music from its music note.
+   * @param sceneId The scene.
+   */
+  music(sceneId: string): void;
 }
 
 /**
@@ -109,6 +142,8 @@ export function useStudio(initial: StudioState): Studio {
       clips: next.clips,
       takes: next.takes,
       estimates: next.estimates,
+      media: next.media,
+      castVoices: next.castVoices,
     }));
   }, []);
 
@@ -163,6 +198,12 @@ export function useStudio(initial: StudioState): Studio {
     another: (jobId) => act({ kind: 'another', jobId }),
     retry: (jobId) => act({ kind: 'retry', jobId }),
     stop: (jobId) => act({ kind: 'stop', jobId }),
+    look: (entityId) => act({ kind: 'look', entityId }),
+    useLook: (jobId) => act({ kind: 'use-look', jobId }),
+    describe: (entityId, text) => act({ kind: 'describe', entityId, text }),
+    voice: (entityId, voiceId) => act({ kind: 'voice', entityId, voiceId }),
+    speech: (shotIds, again) => act({ kind: 'speech', shotIds, ...(again && { again }) }),
+    music: (sceneId) => act({ kind: 'music', sceneId }),
   };
 
   // Background work (a take finishing) changes the project without the interface asking.

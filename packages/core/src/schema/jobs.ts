@@ -34,6 +34,8 @@ export const RequestReferenceSchema = z.strictObject({
   path: RelativePathSchema,
   mediaType: MediaTypeSchema,
   role: ReferenceRoleSchema,
+  /** Who or what the picture shows (a name), for models that are told about references by number. */
+  label: z.string().min(1).optional(),
 });
 
 /**

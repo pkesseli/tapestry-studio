@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { directionNote, extractNotes } from './notes';
+import { directionNote, extractNotes, musicNote } from './notes';
 
 test('finds notes, telling directions from private notes', () => {
   const text = 'A [[direction: slow push-in]] b [[remember this]]\n[[dir: low angle]]';
@@ -24,4 +24,17 @@ test('notes spanning lines are found, and notes inside boneyard are ignored', ()
 test('the helper writes a note that reads back as a direction', () => {
   const [note] = extractNotes(directionNote('thick fog'));
   expect(note).toMatchObject({ text: 'thick fog', direction: true });
+});
+
+test('a music note is told apart from directions and private notes, and its helper reads back', () => {
+  const notes = extractNotes('[[music: low strings, slow]] [[direction: fog]] [[a reminder]]');
+  expect(notes.map((n) => [n.text, n.direction, n.music])).toEqual([
+    ['low strings, slow', false, true],
+    ['fog', true, false],
+    ['a reminder', false, false],
+  ]);
+  expect(extractNotes(musicNote('calm piano'))[0]).toMatchObject({
+    text: 'calm piano',
+    music: true,
+  });
 });

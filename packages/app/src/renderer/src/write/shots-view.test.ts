@@ -20,6 +20,7 @@ function setup() {
       id: `sht_${i}`,
       action: p.action,
       referenceEntityIds: i === 0 ? [maria.id] : [],
+      dialogue: [],
     })),
   } as unknown as Scene;
   return { parsed, saved };

@@ -69,9 +69,22 @@ export function deriveScenes(
         .map((beat) => beat.action)
         .filter(Boolean)
         .join('\n\n'),
+      ...musicOf(parsed),
       shots: deriveShots(parsed, mentions, old?.shots ?? [], ids),
     };
   });
+}
+
+/**
+ * The scene's music, from its `[[music: ...]]` notes (several are joined); none when there is no such note.
+ * @param scene The parsed scene.
+ */
+function musicOf(scene: ParsedScene): { music?: string } {
+  const text = scene.notes
+    .filter((note) => note.music && note.text)
+    .map((note) => note.text)
+    .join(' ');
+  return text ? { music: text } : {};
 }
 
 /**

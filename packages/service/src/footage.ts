@@ -1,5 +1,13 @@
 import { hashJson, newId, sha256Hex } from '@tapestry/core';
-import type { Artifact, Job, JobState, ProjectData, Quality } from '@tapestry/core';
+import type {
+  Artifact,
+  Capability,
+  Job,
+  JobState,
+  MediaType,
+  ProjectData,
+  Quality,
+} from '@tapestry/core';
 
 /** Providers whose output is placeholder footage, not the user's film. Their clips always carry a "Sample" tag. */
 export const SAMPLE_PROVIDER_IDS: readonly string[] = ['mock', 'demo'];
@@ -45,6 +53,26 @@ export interface ShotTake {
   /** How long the provider expected it to take, and what it expected it to cost. */
   estimateSeconds?: number;
   cost?: number;
+}
+
+/** A picture, spoken line or piece of music being made or made: a look of the cast, a shot's line, a scene's music. */
+export interface MediaTake {
+  jobId: string;
+  /** The entity (a look), shot (its spoken line) or scene (its music) it belongs to. */
+  targetId: string;
+  capability: Capability;
+  state: JobState;
+  accepted: boolean;
+  sample: boolean;
+  /** Project-relative path of the file, once there is one. */
+  path?: string;
+  mediaType?: MediaType;
+  /** Why a failed take failed. */
+  error?: string;
+  createdAt: string;
+  startedAt?: string;
+  seconds?: number;
+  estimateSeconds?: number;
 }
 
 /** A video file offered as sample footage. */
@@ -104,7 +132,12 @@ export function takesOf(data: ProjectData): ShotTake[] {
     data.scenes.flatMap((scene) => scene.shots.map((shot) => shot.id as string)),
   );
   return data.jobs
-    .filter((job) => job.targetId !== undefined && shotIds.has(job.targetId))
+    .filter(
+      (job) =>
+        job.targetId !== undefined &&
+        shotIds.has(job.targetId) &&
+        job.request.capability === 'video',
+    )
     .map((job) => {
       const artifact = data.artifacts.find((a) => job.artifactIds.includes(a.id));
       // Rejected takes keep their files, so they stay watchable for comparing with the take that replaced them.
@@ -127,8 +160,57 @@ export function takesOf(data: ProjectData): ShotTake[] {
 }
 
 /**
- * Finds the video that belongs to each shot of each scene: the newest watchable final if there is one, otherwise the
- * newest watchable draft.
+ * Lists every look, spoken line and piece of music, oldest first: everything made that is not a shot's video.
+ * @param data The project.
+ */
+export function mediaTakesOf(data: ProjectData): MediaTake[] {
+  return data.jobs
+    .filter((job) => job.targetId !== undefined && job.request.capability !== 'video')
+    .map((job) => {
+      const artifact = data.artifacts.find((a) => job.artifactIds.includes(a.id));
+      const file = artifact?.files[0];
+      const { startedAt, seconds, estimateSeconds } = timing(job);
+      return {
+        jobId: job.id,
+        targetId: job.targetId as string,
+        capability: job.request.capability,
+        state: job.state,
+        accepted: job.state === 'accepted' || job.state === 'enhanced',
+        sample: SAMPLE_PROVIDER_IDS.includes(job.request.provider.providerId),
+        ...(file && { path: file.path, mediaType: file.mediaType }),
+        ...(job.error && { error: job.error.message }),
+        createdAt: job.createdAt,
+        ...(startedAt !== undefined && { startedAt }),
+        ...(seconds !== undefined && { seconds }),
+        ...(estimateSeconds !== undefined && { estimateSeconds }),
+      };
+    });
+}
+
+/**
+ * The file a shot, scene or entity uses for a capability: the accepted take's, else the newest finished one's.
+ * @param data The project.
+ * @param targetId The shot, scene or entity.
+ * @param capability What kind of file.
+ * @returns Project-relative path, or undefined when nothing has been made.
+ */
+export function chosenFile(
+  data: ProjectData,
+  targetId: string,
+  capability: Capability,
+): string | undefined {
+  const done = data.jobs.filter(
+    (j) =>
+      j.targetId === targetId && j.request.capability === capability && WATCHABLE.includes(j.state),
+  );
+  const job = done.find((j) => j.state === 'accepted' || j.state === 'enhanced') ?? done.at(-1);
+  const artifact = data.artifacts.find((a) => job?.artifactIds.includes(a.id));
+  return artifact?.files[0]?.path;
+}
+
+/**
+ * Finds the video that belongs to each shot of each scene: a final if there is one, otherwise a draft; of those, the
+ * accepted take, otherwise the newest one ready to review.
  * @param data The project.
  */
 export function clipsOf(data: ProjectData): SceneClip[] {
@@ -136,9 +218,11 @@ export function clipsOf(data: ProjectData): SceneClip[] {
   for (const scene of data.scenes) {
     scene.shots.forEach((shot, index) => {
       const watchable = data.jobs.filter(
-        (j) => j.targetId === shot.id && WATCHABLE.includes(j.state),
+        (j) =>
+          j.targetId === shot.id && j.request.capability === 'video' && WATCHABLE.includes(j.state),
       );
-      const job = watchable.filter((j) => qualityOf(j) === 'final').at(-1) ?? watchable.at(-1);
+      const pick = (list: Job[]) => list.find((j) => j.state !== 'rendered') ?? list.at(-1);
+      const job = pick(watchable.filter((j) => qualityOf(j) === 'final')) ?? pick(watchable);
       const artifact = data.artifacts.find((a) => job?.artifactIds.includes(a.id));
       const file = artifact?.files.find((f) => f.mediaType === 'video');
       if (!job || !artifact || !file) return;

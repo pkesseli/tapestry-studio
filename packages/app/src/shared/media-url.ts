@@ -7,6 +7,6 @@ export const MEDIA_SCHEME = 'tapestry-media';
  * @param atSeconds When given, makes the browser show the frame at that time as the still picture before playing.
  */
 export function mediaUrl(path: string, atSeconds?: number): string {
-  const base = `${MEDIA_SCHEME}://project/${path}`;
+  const base = `${MEDIA_SCHEME}://project/${path.split('/').map(encodeURIComponent).join('/')}`;
   return atSeconds === undefined ? base : `${base}#t=${atSeconds}`;
 }

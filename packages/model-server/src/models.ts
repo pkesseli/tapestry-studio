@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { GenerationRequest } from '@tapestry/core';
 import { h3Runner } from './h3';
+import { planKeyframe } from './keyframe';
 import type { Plan, PlanContext, Runner } from './runner';
 import { FPS, frameCount, missing, safePrompt } from './shared';
 import type { MacLayout } from './shared';
@@ -12,6 +13,9 @@ const wantsLtx = (request: GenerationRequest): boolean =>
 /**
  * LTX 2.3 distilled int4 through ltx-2-mlx. A draft runs only the first, half-resolution stage (about 70 s); a final is
  * the full two-stage render (about 170 s) with the same prompt and seed, so it starts from the same first stage.
+ * When the request has pictures of the cast, a keyframe drawn from them (`planKeyframe`, about 30 s more) becomes
+ * the first frame (`--image <file> 0 1.0`); a draft is then a half-size `generate --distilled` from the same keyframe
+ * and seed. UNVERIFIED (2026-12-13): `--image` with `--distilled` is documented by ltx-2-mlx but not yet run here.
  * @param layout Where things are.
  */
 export function ltxRunners(layout: MacLayout): Runner[] {
@@ -28,19 +32,70 @@ export function ltxRunners(layout: MacLayout): Runner[] {
     seed: String(request.seed ?? 1),
     prompt: safePrompt(request.prompt),
   });
-  /** The note about references, which LTX cannot use. */
-  const notes = (request: GenerationRequest): string[] =>
-    request.references.length > 0
-      ? ['LTX ignores reference pictures: characters may look different from shot to shot']
-      : [];
+  /**
+   * The LTX command for a size, starting from a keyframe when there is one.
+   * @param request The request.
+   * @param size Frame size.
+   * @param keyframe The first frame, if any.
+   * @param outputFile Where the video goes.
+   */
+  const generate = (
+    request: GenerationRequest,
+    size: { width: number; height: number },
+    keyframe: string | undefined,
+    outputFile: string,
+  ) => {
+    const s = shape(request);
+    return {
+      command: cli,
+      args: [
+        'generate',
+        '--distilled',
+        '--model',
+        weights,
+        '-H',
+        String(size.height),
+        '-W',
+        String(size.width),
+        '-f',
+        s.frames,
+        '--frame-rate',
+        String(FPS),
+        '--seed',
+        s.seed,
+        '--prompt',
+        s.prompt,
+        ...(keyframe ? ['--image', keyframe, '0', '1.0'] : []),
+        '-o',
+        outputFile,
+      ],
+    };
+  };
+  /** The frame size of a final. */
+  const fullSize = (request: GenerationRequest) => ({
+    width: request.width ?? 832,
+    height: request.height ?? 480,
+  });
   const draft: Runner = {
     id: 'ltx-draft',
     capability: 'video',
     matches: (request) => wantsLtx(request) && request.quality === 'draft',
     unavailable: () => missing([python, weights, script]),
-    plan({ request, jobDir }: PlanContext): Plan {
+    plan({ request, jobDir, inputs }: PlanContext): Plan {
       const s = shape(request);
       const outputFile = join(jobDir, 'draft.mp4');
+      const full = fullSize(request);
+      const keyframe = planKeyframe(layout, request, inputs, jobDir, full);
+      if ('file' in keyframe) {
+        const half = { width: Math.round(full.width / 2), height: Math.round(full.height / 2) };
+        return {
+          steps: [keyframe.step, generate(request, half, keyframe.file, outputFile)],
+          outputFile,
+          mediaType: 'video',
+          model: 'ltx-2.3-distilled-q4-half+flux2-keyframe',
+          timeoutSeconds: 1200,
+        };
+      }
       return {
         steps: [
           {
@@ -69,7 +124,7 @@ export function ltxRunners(layout: MacLayout): Runner[] {
         mediaType: 'video',
         model: 'ltx-2.3-distilled-q4-stage1',
         timeoutSeconds: 900,
-        notes: notes(request),
+        notes: keyframe.note ? [keyframe.note] : [],
       };
     },
   };
@@ -78,40 +133,18 @@ export function ltxRunners(layout: MacLayout): Runner[] {
     capability: 'video',
     matches: (request) => wantsLtx(request) && request.quality !== 'draft',
     unavailable: () => missing([cli, weights]),
-    plan({ request, jobDir }: PlanContext): Plan {
-      const s = shape(request);
+    plan({ request, jobDir, inputs }: PlanContext): Plan {
       const outputFile = join(jobDir, 'final.mp4');
+      const size = fullSize(request);
+      const keyframe = planKeyframe(layout, request, inputs, jobDir, size);
+      const key = 'file' in keyframe ? keyframe : undefined;
       return {
-        steps: [
-          {
-            command: cli,
-            args: [
-              'generate',
-              '--distilled',
-              '--model',
-              weights,
-              '-H',
-              s.height,
-              '-W',
-              s.width,
-              '-f',
-              s.frames,
-              '--frame-rate',
-              String(FPS),
-              '--seed',
-              s.seed,
-              '--prompt',
-              s.prompt,
-              '-o',
-              outputFile,
-            ],
-          },
-        ],
+        steps: [...(key ? [key.step] : []), generate(request, size, key?.file, outputFile)],
         outputFile,
         mediaType: 'video',
-        model: 'ltx-2.3-distilled-q4',
+        model: key ? 'ltx-2.3-distilled-q4+flux2-keyframe' : 'ltx-2.3-distilled-q4',
         timeoutSeconds: 1800,
-        notes: notes(request),
+        ...('note' in keyframe && keyframe.note && { notes: [keyframe.note] }),
       };
     },
   };

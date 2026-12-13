@@ -69,9 +69,9 @@ Two folders, two jobs:
   tests. Change a schema -> update its tests and migration in the same commit.
 - **Everything the app stores is plain files in the project folder.** No hidden database as the source of truth.
 - **Frozen clips.** Once a clip is Accepted, no code path may regenerate or overwrite it without an explicit user action.
-- **UI one section at a time.** UI plans build a runnable prototype of one section; the human (and the target user)
-  reviews it in the running app and the feedback is applied before the plan file is deleted or the next section starts.
-  Never build several sections ahead of review. See `doc/readme/ux.md`.
+- **Whole process first, then refine.** Decided 2026-12-13: build the complete path from script to finished film
+  (rough everywhere), walk the human through it in the running app, then refine where the walkthrough shows it matters.
+  Reviewing view by view narrowed the perspective. See `doc/readme/ux.md`, "Process".
 - **Small commits**, each leaving `main` green. Do not push or open PRs unless asked.
 - **Code style.** TypeScript strict mode; public functions and types carry TSDoc explaining parameters and
   invariants. Any Python (local-model sidecar, if it exists) uses type hints, docstrings on every class and function

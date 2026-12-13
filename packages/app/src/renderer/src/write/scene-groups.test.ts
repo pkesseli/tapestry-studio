@@ -13,6 +13,7 @@ const scene = (
   title,
   start: number * 100,
   headingStart: number * 100,
+  headingEnd: number * 100 + 10,
   end: number * 100 + 99,
   heading: `INT. ${title.toUpperCase()} - DAY`,
   ...(act !== undefined && { act }),

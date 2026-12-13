@@ -36,6 +36,8 @@ export const SceneSchema = z.strictObject({
   /** All entities present, in addition to the location. */
   entityIds: z.array(EntityIdSchema),
   description: z.string(),
+  /** What the scene's music should be, from a `[[music: ...]]` note in the script; no note means no music. */
+  music: z.string().optional(),
   shots: z.array(ShotSchema),
 });
 

@@ -39,6 +39,15 @@ three-column rhythm: a list, the work, the details.
   seed), and says so. Either way, "Make all shots" in the panel's "This scene" block starts every shot that has nothing
   yet, so pressing it again only fills gaps; time and cost are said before and the time left while it runs. Takes show a
   small preview to compare in the player; "Use this one instead" swaps the accepted take (the old one is kept).
+- **The cast gets its look in the panel.** Each character, place or prop of the scene opens to a description, pictures
+  made from it ("Make a picture", "Use this one"), and for characters a voice (picked for them until chosen). The chosen
+  picture goes with every shot it is in; a shot whose people have no picture says so, because they will look different
+  from shot to shot.
+- **Sound.** A spoken line is read aloud in its speaker's voice as soon as its shot is made ("Read it again" in the
+  panel); a speaker who is not in the cast cannot be read. A scene's music is a `[[music: ...]]` note in the script
+  ("Add music" writes it), made with the scene's shots.
+- **Make the film** (top bar) is always available: it says what is missing (shots shown as black, silent lines, scenes
+  without music), puts everything together in script order and plays the result, so a rough cut can be watched early.
 - Names in the text are marked: known ones with a teal underline, unknown ones with a dashed amber underline. A small
   card offers to add an unknown one on the spot; nothing else interrupts writing.
 
@@ -79,5 +88,6 @@ Courier Prime to feel like a script. Dark mode and the Advanced view are still t
 
 ## Process
 
-UI is built **one section at a time as a runnable prototype**, reviewed by the human (and the target user) in the real
-app before the next section starts. Feedback is applied in the same plan file before it is deleted.
+Since 2026-12-13 the whole process is built first, rough everywhere, and the human walks through it in the running app
+(write, cast, shots, lines, music, film); refinements follow from that walkthrough. Before that, sections were built and
+reviewed one at a time, which narrowed the perspective. Feedback is applied in the plan file before it is deleted.
