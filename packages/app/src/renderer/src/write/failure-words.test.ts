@@ -54,3 +54,10 @@ test('failures are grouped by reason, named, and replaced by a later attempt or 
     { reason, what: ['the line in scene 1, shot 2'], jobIds: ['j2'] },
   ]);
 });
+
+test('a failed screen test is named after whom it shows', () => {
+  const media = [take('j1', { capability: 'video' })];
+  expect(failureGroups({ takes: [], media, scenes, entities }, new Set())).toEqual([
+    { reason, what: ['a screen test of Maria'], jobIds: ['j1'] },
+  ]);
+});

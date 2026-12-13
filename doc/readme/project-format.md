@@ -63,7 +63,8 @@ Kind-specific:
 - **I/O is behind `FsPort`.** `core` has an in-memory implementation; `@tapestry/fs-node` has the disk one (atomic
   temp-file-and-rename writes, refuses paths escaping the project folder).
 - **What a job is for** is its `targetId` and capability: a shot's video or spoken line (`speech`), a scene's
-  `music`, or an entity's picture (`image`, its "look"). Using a look accepts that picture and makes it the entity's
+  `music`, an entity's picture (`image`, its "look") or an entity's screen test (`video` targeting the entity, a
+  draft drawn from its look; not a take of any shot, never in the film). Using a look accepts that picture and makes it the entity's
   only canonical sheet entry. A character's voice is a voice entity linked by `voiceId`: either a built-in voice
   (`providerVoice`), or a voice described in `style` whose chosen sample (an accepted speech job targeting the
   character) is its canonical sheet, with the sample's words in `sampleText`; the sample wins.

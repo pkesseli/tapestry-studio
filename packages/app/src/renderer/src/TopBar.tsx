@@ -1,7 +1,16 @@
 import { FilmButton } from './FilmButton';
 
-/** The sections of the app. Only Write exists so far; the others say what is coming. */
+/** The sections of the app. Queue and Music do not exist yet; their tabs say what is coming. */
 const TABS = ['Write', 'Library', 'Queue', 'Music'] as const;
+
+/** A section that can be opened. */
+export type Section = 'Write' | 'Library';
+
+/**
+ * Whether a tab's section exists yet.
+ * @param tab The tab.
+ */
+const isOpenable = (tab: string): tab is Section => tab === 'Write' || tab === 'Library';
 
 /**
  * Practice mode band: shown above everything, in a style used nowhere else, so sample clips can never be mistaken for
@@ -18,8 +27,18 @@ export function PracticeBand() {
 /**
  * The top bar: brand, project name, section tabs, and making the film.
  * @param props.projectName Name of the open project.
+ * @param props.section The section shown.
+ * @param props.onSection Opens a section.
  */
-export function TopBar({ projectName }: { projectName: string }) {
+export function TopBar({
+  projectName,
+  section,
+  onSection,
+}: {
+  projectName: string;
+  section: Section;
+  onSection(section: Section): void;
+}) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -43,10 +62,16 @@ export function TopBar({ projectName }: { projectName: string }) {
       </div>
       <nav className="tabs" aria-label="Sections">
         {TABS.map((tab) =>
-          tab === 'Write' ? (
-            <span key={tab} className="tab on" aria-current="page">
+          isOpenable(tab) ? (
+            <button
+              key={tab}
+              type="button"
+              className={`tab${tab === section ? ' on' : ''}`}
+              aria-current={tab === section ? 'page' : undefined}
+              onClick={() => onSection(tab)}
+            >
               {tab}
-            </span>
+            </button>
           ) : (
             <span key={tab} className="tab disabled" aria-disabled="true" title="Coming soon">
               {tab}

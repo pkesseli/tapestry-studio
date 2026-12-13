@@ -13,6 +13,7 @@ import {
   useVoiceSample,
 } from './voice-actions';
 import type { Production } from './production';
+import { MAX_SCREEN_TEST_TEXT, startScreenTest } from './screen-tests';
 
 /** What the shot actions need from the service. */
 export interface ActionContext {
@@ -74,7 +75,9 @@ export type TakeAction =
   /** Make a voice sample the character's voice. */
   | { kind: 'use-voice'; jobId: string }
   /** Stop using a voice sample (it stays; a built-in voice is used again). */
-  | { kind: 'drop-voice'; jobId: string };
+  | { kind: 'drop-voice'; jobId: string }
+  /** Make a screen test: a few seconds of video of an entity drawn from its chosen picture; `text` says what happens. */
+  | { kind: 'screen-test'; entityId: string; text: string };
 
 /** The longest list of shots one action may name. */
 const MAX_SHOTS = 500;
@@ -108,6 +111,12 @@ export function parseTakeAction(value: unknown): TakeAction | undefined {
         typeof v['text'] === 'string' &&
         v['text'].length <= MAX_VOICE_TEXT
         ? { kind: 'describe-voice', entityId: v['entityId'], text: v['text'] }
+        : undefined;
+    case 'screen-test':
+      return isId(v['entityId']) &&
+        typeof v['text'] === 'string' &&
+        v['text'].length <= MAX_SCREEN_TEST_TEXT
+        ? { kind: 'screen-test', entityId: v['entityId'], text: v['text'] }
         : undefined;
     case 'voice':
       return isId(v['entityId']) && VOICES.some((voice) => voice.id === v['voiceId'])
@@ -182,6 +191,8 @@ export async function runAction(context: ActionContext, action: TakeAction): Pro
       return useVoiceSample(context, action.jobId);
     case 'drop-voice':
       return dropVoiceSample(context, action.jobId);
+    case 'screen-test':
+      return startScreenTest(context, action.entityId, action.text);
     case 'describe': {
       const entity = context.data.entities.find((e) => e.id === action.entityId);
       if (!entity) throw new Error('That character, place or prop does not exist any more');

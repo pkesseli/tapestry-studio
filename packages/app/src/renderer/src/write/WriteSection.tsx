@@ -38,8 +38,9 @@ import type { SceneItem } from './scenes';
 import { activeShotIndex, shotViews } from './shots-view';
 import type { ShotView } from './shots-view';
 import { useRememberedPlace } from './useRememberedPlace';
-import { useStudio } from './useStudio';
+import type { Studio } from './useStudio';
 import { Problems } from './Problems';
+import { ScriptHeader } from './ScriptHeader';
 
 /** Approximate height of the add card, used to decide whether it fits below the name. */
 const CARD_HEIGHT = 360;
@@ -50,9 +51,18 @@ const CARD_DELAY_MS = 600;
 /**
  * The Write section: scene list on the left, the screenplay in the middle, who and what is in the scene on the right.
  * @param props.initial State loaded when the app started.
+ * @param props.studio The project, shared with the other sections.
+ * @param props.showScene A request from another section to show a scene: its number; `at` tells repeated requests apart.
  */
-export function WriteSection({ initial }: { initial: StudioState }) {
-  const studio = useStudio(initial);
+export function WriteSection({
+  initial,
+  studio,
+  showScene,
+}: {
+  initial: StudioState;
+  studio: Studio;
+  showScene?: { number: number; at: number } | undefined;
+}) {
   const [cursor, setCursor] = useState(0);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   const [cardFor, setCardFor] = useState<{
@@ -61,7 +71,6 @@ export function WriteSection({ initial }: { initial: StudioState }) {
     top: number;
     above: boolean;
   } | null>(null);
-  const [exported, setExported] = useState<string | null>(null);
   const [popup, setPopup] = useState<{
     x: number;
     y: number;
@@ -71,7 +80,6 @@ export function WriteSection({ initial }: { initial: StudioState }) {
   const [confirm, setConfirm] = useState<{ removal: Removal; pending: PendingDelete } | null>(null);
   const closePopup = useCallback(() => setPopup(null), []);
   const editor = useRef<ScriptEditorHandle>(null);
-  const menu = useRef<HTMLDetailsElement>(null);
   const column = useRef<HTMLElement>(null);
 
   const analysis = useMemo(
@@ -154,6 +162,14 @@ export function WriteSection({ initial }: { initial: StudioState }) {
     };
   }, [wanted, candidateKey]);
 
+  // Another section asked to show a scene (the Library's "Appears in").
+  useEffect(() => {
+    const scene = showScene && scenes[showScene.number - 1];
+    if (scene) editor.current?.focusAt(scene.headingStart);
+    // Only a new request moves the cursor, not later changes to the scenes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showScene]);
+
   useRememberedPlace(
     initial,
     scenes,
@@ -162,14 +178,6 @@ export function WriteSection({ initial }: { initial: StudioState }) {
     savedScenes[activeIndex]?.id,
     studio.saveWorkspace,
   );
-
-  /** Writes the screenplay out as a clean script, after saving what has just been typed. */
-  const exportScript = async (keepDirections: boolean) => {
-    if (menu.current) menu.current.open = false;
-    await window.tapestry.saveScript(initial.scriptPath, studio.text);
-    const result = await window.tapestry.exportScript(keepDirections);
-    if (result.saved) setExported(result.path ?? '');
-  };
 
   /** Adds a new act, with a first scene, at the end of the script. */
   const addAct = () => {
@@ -261,46 +269,11 @@ export function WriteSection({ initial }: { initial: StudioState }) {
       />
 
       <main className="main writing" ref={column} style={{ position: 'relative' }}>
-        <div className="row wrap">
-          <h1 className="h1">Script</h1>
-          <span
-            className={`chip ${studio.saveStatus === 'failed' ? 'coral' : studio.saveStatus === 'saved' ? 'green' : ''}`}
-          >
-            {studio.saveStatus === 'saved'
-              ? 'Saved'
-              : studio.saveStatus === 'saving'
-                ? 'Saving…'
-                : 'Not saved'}
-          </span>
-          {exported !== null && (
-            <span className="chip teal" role="status">
-              Exported {exported.split(/[\\/]/).pop()}
-            </span>
-          )}
-          <div className="grow" />
-          <button
-            type="button"
-            className="btn sm"
-            aria-haspopup="menu"
-            onClick={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
-              openInsertMenu(box.left, box.bottom + 4, cursor);
-            }}
-          >
-            Insert ▾
-          </button>
-          <details className="menu" ref={menu}>
-            <summary className="btn sm">Export script ▾</summary>
-            <div className="menu-list">
-              <button type="button" onClick={() => void exportScript(false)}>
-                Clean script (no notes or directions)
-              </button>
-              <button type="button" onClick={() => void exportScript(true)}>
-                With directions, for the crew
-              </button>
-            </div>
-          </details>
-        </div>
+        <ScriptHeader
+          saveStatus={studio.saveStatus}
+          onInsertMenu={(x, y) => openInsertMenu(x, y, cursor)}
+          onBeforeExport={() => window.tapestry.saveScript(initial.scriptPath, studio.text)}
+        />
         <Problems studio={studio} />
         <div
           className="paper"

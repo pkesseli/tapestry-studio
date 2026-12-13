@@ -66,8 +66,10 @@ function whatWords(
       const at = scenes.findIndex((s) => s.id === take.targetId);
       return at >= 0 ? `the music of scene ${at + 1}` : 'music';
     }
-    default:
-      return shotWords(scenes, take.targetId);
+    default: {
+      const star = entities.find((e) => e.id === take.targetId);
+      return star ? `a screen test of ${star.name}` : shotWords(scenes, take.targetId);
+    }
   }
 }
 

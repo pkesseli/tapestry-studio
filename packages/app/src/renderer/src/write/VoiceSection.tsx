@@ -13,13 +13,16 @@ import { useNow } from './useNow';
  * A chosen sample wins over the built-in voice; choosing a built-in voice stops using the sample.
  * @param props.character The character.
  * @param props.studio State and actions.
+ * @param props.titled Whether to show its own small heading (false where the page already has one).
  */
 export function VoiceSection({
   character,
   studio,
+  titled = true,
 }: {
   character: Extract<Entity, { kind: 'character' }>;
   studio: Studio;
+  titled?: boolean;
 }) {
   const { state, actions, making } = studio;
   const voiceEntity = state.entities.find((e) => e.id === character.voiceId);
@@ -43,8 +46,8 @@ export function VoiceSection({
     if (draft.trim() !== saved.trim()) actions.describeVoice(character.id, draft);
   };
   return (
-    <div className="col voice-section" style={{ gap: 6 }}>
-      <span className="tiny muted bold">VOICE</span>
+    <div className={`col${titled ? ' voice-section' : ''}`} style={{ gap: 6 }}>
+      {titled && <span className="tiny muted bold">VOICE</span>}
       <span className="tiny muted">{status}</span>
       <label className="col" style={{ gap: 4 }}>
         <span className="tiny muted">Their own voice, described in words</span>

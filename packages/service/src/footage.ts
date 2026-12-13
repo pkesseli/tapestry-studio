@@ -160,12 +160,19 @@ export function takesOf(data: ProjectData): ShotTake[] {
 }
 
 /**
- * Lists every look, spoken line and piece of music, oldest first: everything made that is not a shot's video.
+ * Lists every look, screen test, spoken line and piece of music, oldest first: everything made that is not a shot's
+ * video.
  * @param data The project.
  */
 export function mediaTakesOf(data: ProjectData): MediaTake[] {
+  // A video of an entity is a screen test; videos of shots (even of shots no longer in the script) are takes.
+  const entityIds = new Set(data.entities.map((entity) => entity.id as string));
   return data.jobs
-    .filter((job) => job.targetId !== undefined && job.request.capability !== 'video')
+    .filter(
+      (job) =>
+        job.targetId !== undefined &&
+        (job.request.capability !== 'video' || entityIds.has(job.targetId)),
+    )
     .map((job) => {
       const artifact = data.artifacts.find((a) => job.artifactIds.includes(a.id));
       const file = artifact?.files[0];

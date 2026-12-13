@@ -131,6 +131,12 @@ export interface ShotActions {
    */
   dropVoice(jobId: string): void;
   /**
+   * Makes a screen test: a few seconds of video drawn from an entity's chosen picture.
+   * @param entityId The character, place or prop.
+   * @param text What happens in it (blank for the usual).
+   */
+  screenTest(entityId: string, text: string): void;
+  /**
    * Describes how a character, place or prop looks.
    * @param entityId The entity.
    * @param text The description.
@@ -244,6 +250,7 @@ export function useStudio(initial: StudioState): Studio {
     useVoice: (jobId) => act({ kind: 'use-voice', jobId }),
     dropVoice: (jobId) => act({ kind: 'drop-voice', jobId }),
     describe: (entityId, text) => act({ kind: 'describe', entityId, text }),
+    screenTest: (entityId, text) => act({ kind: 'screen-test', entityId, text }),
     voice: (entityId, voiceId) => act({ kind: 'voice', entityId, voiceId }),
     speech: (shotIds, again) => act({ kind: 'speech', shotIds, ...(again && { again }) }),
     music: (sceneId) => act({ kind: 'music', sceneId }),

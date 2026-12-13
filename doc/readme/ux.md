@@ -44,6 +44,12 @@ three-column rhythm: a list, the work, the details.
   words, with samples to listen to and choose from, or one of the built-in voices, listed apart (one is picked for
   them until they get a voice). The chosen picture goes with every shot it is in; a shot whose people have no picture
   says so, because they will look different from shot to shot.
+- **The Library** (decided 2026-12-13) is where stars are built at length, before or without a scene: everyone and
+  everything in the film in a searchable list (Cast, Places, Things, each saying what it still needs), the same look and
+  voice as the scene panel but larger, and **screen tests**: a few seconds on film drawn from the chosen picture, the way
+  shots are made, with an optional "what happens". Kept ones form the star's reel. The right column says whether it is
+  ready for the film and where it appears; a scene there opens it in Write. Write and Library share one project state
+  and Write stays mounted, so switching never loses the cursor or undo history.
 - **Anything made can be deleted** with the red × in its corner (shown on hover): pictures, takes, lines, music,
   scenes. Accepted work and the picture or voice in use ask first. Hover text says what a click does.
 - **Failures are said where they happen** and above the script, grouped by reason, with "Try again".

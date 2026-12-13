@@ -11,3 +11,4 @@ export * from './starter';
 export * from './compose-media';
 export * from './film';
 export * from './voice-actions';
+export * from './screen-tests';
