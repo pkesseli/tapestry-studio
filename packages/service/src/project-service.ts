@@ -33,6 +33,7 @@ import { runAction } from './shot-actions';
 import type { ActionContext, TakeAction } from './shot-actions';
 import { defaultRegistry, readWorkspace } from './setup';
 import { MAIN_SCRIPT, STARTER_PROJECT_NAME, STARTER_SCREENPLAY } from './starter';
+import type { CastVoice } from './compose-media';
 
 /** What the Write section shows: the screenplay, who is in the cast, and the scenes derived from the text. */
 export interface StudioState {
@@ -57,7 +58,7 @@ export interface StudioState {
   /** Voices a character can be given. */
   voices: readonly VoiceOption[];
   /** The voice each character speaks with (chosen, or picked for it until one is chosen), by character id. */
-  castVoices: Record<string, { id: string; chosen: boolean }>;
+  castVoices: Record<string, CastVoice>;
 }
 
 /** Options for creating a project that does not exist yet. */

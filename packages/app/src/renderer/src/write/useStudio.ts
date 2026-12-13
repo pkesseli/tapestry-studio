@@ -110,6 +110,27 @@ export interface ShotActions {
    */
   dropLook(jobId: string): void;
   /**
+   * Describes the voice a character should have, in words.
+   * @param entityId The character.
+   * @param text The description.
+   */
+  describeVoice(entityId: string, text: string): void;
+  /**
+   * Makes a sample of a character's described voice.
+   * @param entityId The character.
+   */
+  voiceSample(entityId: string): void;
+  /**
+   * Has the character speak in a voice sample.
+   * @param jobId The sample take.
+   */
+  useVoice(jobId: string): void;
+  /**
+   * Stops using a voice sample.
+   * @param jobId The sample take.
+   */
+  dropVoice(jobId: string): void;
+  /**
    * Describes how a character, place or prop looks.
    * @param entityId The entity.
    * @param text The description.
@@ -218,6 +239,10 @@ export function useStudio(initial: StudioState): Studio {
     look: (entityId) => act({ kind: 'look', entityId }),
     useLook: (jobId) => act({ kind: 'use-look', jobId }),
     dropLook: (jobId) => act({ kind: 'drop-look', jobId }),
+    describeVoice: (entityId, text) => act({ kind: 'describe-voice', entityId, text }),
+    voiceSample: (entityId) => act({ kind: 'voice-sample', entityId }),
+    useVoice: (jobId) => act({ kind: 'use-voice', jobId }),
+    dropVoice: (jobId) => act({ kind: 'drop-voice', jobId }),
     describe: (entityId, text) => act({ kind: 'describe', entityId, text }),
     voice: (entityId, voiceId) => act({ kind: 'voice', entityId, voiceId }),
     speech: (shotIds, again) => act({ kind: 'speech', shotIds, ...(again && { again }) }),

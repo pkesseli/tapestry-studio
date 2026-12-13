@@ -15,6 +15,8 @@ const HELP = `Checks a model server from the computer that will use it.
   --model   Model name for the request, for example minimax-h3-r2v
   --prompt  What to make
   --ref     A reference picture to send along (repeatable), needed by minimax-h3-r2v
+  --describe  With --make speech: a voice in words, made by Qwen3-TTS (for example "hoarse, low, slow")
+  --sample    With --make speech: a .wav to copy the voice of (Qwen3-TTS); --sample-text gives its exact words
   --out     Folder for the result (default ./model-check-out)
 
 Without --make it only lists which models are ready.`;
@@ -30,6 +32,9 @@ const { values } = parseArgs({
     make: { type: 'string' },
     model: { type: 'string' },
     ref: { type: 'string', multiple: true, default: [] },
+    describe: { type: 'string' },
+    sample: { type: 'string' },
+    'sample-text': { type: 'string' },
     prompt: {
       type: 'string',
       default: 'A small fishing harbor at night in steady rain. Static wide shot.',
@@ -69,18 +74,25 @@ try {
         mediaType: 'image' as const,
         role: 'face' as const,
       })),
-      audioInputs: [],
+      audioInputs: values.sample ? [basename(values.sample)] : [],
       durationSeconds: kind === 'video' ? 4 : kind === 'music' ? 30 : 3,
       seed: 1,
       ...(tier && { quality: tier }),
-      extras: {},
+      extras: {
+        mac: {
+          ...(values.describe && { voiceDesign: values.describe }),
+          ...(values['sample-text'] && { sampleText: values['sample-text'] }),
+        },
+      },
     };
     const provider = createRemoteProvider(config);
     const started = Date.now();
     const ref = await provider.submit(request, {
       idempotencyKey: `check-${started}`,
       readFile: (path) => {
-        const file = values.ref.find((candidate) => basename(candidate) === path);
+        const file = [...values.ref, ...(values.sample ? [values.sample] : [])].find(
+          (candidate) => basename(candidate) === path,
+        );
         return file ? readFile(file) : Promise.reject(new Error(`not a reference: ${path}`));
       },
     });

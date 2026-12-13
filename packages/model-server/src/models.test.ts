@@ -178,3 +178,36 @@ test('without the installs every runner says what is missing', () => {
     expect(runner.unavailable()).toMatch(/^Not installed: /);
   }
 });
+
+test('a described voice is designed, a line in it is copied from its sample, and other lines go to Kokoro', () => {
+  const speech = (extra: Partial<GenerationRequest>): GenerationRequest =>
+    video({ capability: 'speech', prompt: 'Is anyone there?', ...extra });
+  const design = speech({ extras: { mac: { voiceDesign: 'hoarse, low, an old sailor' } } });
+  const clone = speech({
+    audioInputs: ['voice.wav'],
+    extras: { mac: { sampleText: 'I have waited.' } },
+  });
+  expect(chosen(design)).toBe('qwen3-voice-design');
+  expect(chosen(clone)).toBe('qwen3-voice-clone');
+  expect(chosen(speech({ extras: { mac: { voice: 'bf_emma' } } }))).toBe('kokoro');
+
+  const runners = macRunners(layout);
+  const designer = runners.find((r) => r.id === 'qwen3-voice-design');
+  const cloner = runners.find((r) => r.id === 'qwen3-voice-clone');
+  if (!designer || !cloner) throw new Error('missing runner');
+  const d = designer.plan({ request: design, jobDir: '/job', inputs: [] });
+  expect(d.steps[0]?.args).toEqual(
+    expect.arrayContaining(['--instruct', 'hoarse, low, an old sailor']),
+  );
+  expect(d.outputFile).toBe(join('/job', 'speech.wav'));
+  const inputs = [{ path: 'voice.wav', file: '/job/inputs/0.wav', mediaType: 'audio' as const }];
+  const c = cloner.plan({ request: clone, jobDir: '/job', inputs });
+  const args = c.steps[0]?.args ?? [];
+  expect(args.slice(args.indexOf('--ref_audio'), args.indexOf('--ref_audio') + 4)).toEqual([
+    '--ref_audio',
+    '/job/inputs/0.wav',
+    '--ref_text',
+    'I have waited.',
+  ]);
+  expect(args).not.toContain('--voice');
+});

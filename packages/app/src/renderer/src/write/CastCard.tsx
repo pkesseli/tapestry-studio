@@ -3,6 +3,7 @@ import type { Entity } from '@tapestry/core';
 import type { MediaTake } from '@tapestry/service';
 import { mediaUrl } from '../../../shared/media-url';
 import { DeleteX } from '../DeleteX';
+import { VoiceSection } from './VoiceSection';
 import { KIND_LABEL } from './format';
 import { takeStatus } from './take-words';
 import type { Studio } from './useStudio';
@@ -47,7 +48,6 @@ export function CastCard({ entity, mentions, open, onToggle, studio }: CastCardP
   const making_ = pictures.some((p) => ['approved', 'queued', 'running'].includes(p.state));
   const now = useNow(making_);
   const description = entity.kind === 'character' ? entity.appearance : entity.description;
-  const voice = state.castVoices[entity.id];
   const lookWords = look ? 'has a look' : making_ ? 'picture being made' : 'no look yet';
   return (
     <div className="cast-card" data-open={open || undefined}>
@@ -155,23 +155,7 @@ export function CastCard({ entity, mentions, open, onToggle, studio }: CastCardP
               ))}
             </div>
           )}
-          {entity.kind === 'character' && voice && (
-            <label className="col" style={{ gap: 4 }}>
-              <span className="tiny muted">
-                Voice{!voice.chosen && ' · picked for you until you choose one'}
-              </span>
-              <select
-                value={voice.id}
-                onChange={(event) => actions.voice(entity.id, event.target.value)}
-              >
-                {state.voices.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          {entity.kind === 'character' && <VoiceSection character={entity} studio={studio} />}
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { GenerationRequest } from '@tapestry/core';
 import { h3Runner } from './h3';
 import { planKeyframe } from './keyframe';
+import { qwenVoiceRunners } from './qwen-tts';
 import type { Plan, PlanContext, Runner } from './runner';
 import { FPS, frameCount, missing, safePrompt } from './shared';
 import type { MacLayout } from './shared';
@@ -298,6 +299,8 @@ export function macRunners(layout: MacLayout): Runner[] {
     h3Runner(layout),
     ...ltxRunners(layout),
     fluxRunner(layout),
+    // Before Kokoro: they take the speech requests that carry a voice description or a voice sample.
+    ...qwenVoiceRunners(layout),
     kokoroRunner(layout),
     aceStepRunner(layout),
   ];

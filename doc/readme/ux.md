@@ -40,9 +40,13 @@ three-column rhythm: a list, the work, the details.
   yet, so pressing it again only fills gaps; time and cost are said before and the time left while it runs. Takes show a
   small preview to compare in the player; "Use this one instead" swaps the accepted take (the old one is kept).
 - **The cast gets its look in the panel.** Each character, place or prop of the scene opens to a description, pictures
-  made from it ("Make a picture", "Use this one"), and for characters a voice (picked for them until chosen). The chosen
-  picture goes with every shot it is in; a shot whose people have no picture says so, because they will look different
-  from shot to shot.
+  made from it (click a picture to use it, click again to stop), and for characters a voice: their own, described in
+  words, with samples to listen to and choose from, or one of the built-in voices, listed apart (one is picked for
+  them until they get a voice). The chosen picture goes with every shot it is in; a shot whose people have no picture
+  says so, because they will look different from shot to shot.
+- **Anything made can be deleted** with the red × in its corner (shown on hover): pictures, takes, lines, music,
+  scenes. Accepted work and the picture or voice in use ask first. Hover text says what a click does.
+- **Failures are said where they happen** and above the script, grouped by reason, with "Try again".
 - **Sound.** A spoken line is read aloud in its speaker's voice as soon as its shot is made ("Read it again" in the
   panel); a speaker who is not in the cast cannot be read. A scene's music is a `[[music: ...]]` note in the script
   ("Add music" writes it), made with the scene's shots.

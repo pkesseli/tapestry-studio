@@ -47,7 +47,15 @@ test('the whole film: a cast with a look and a voice, a scene with its lines and
   await panel.getByRole('button', { name: 'Use this picture for Maria' }).first().click();
   await expect(panel.getByText('✓ In use')).toBeVisible();
   await expect(panel.getByText(/No picture yet for Maria/)).toHaveCount(0);
+  // Her own voice, described in words: a sample is made, listened to and chosen.
+  await panel.getByPlaceholder(/hoarse, low and slow/).fill('warm, husky, a little weary');
+  await panel.getByRole('button', { name: 'Make this voice' }).click();
+  await panel.getByRole('button', { name: 'Use this voice' }).click({ timeout: 30_000 });
+  await expect(panel.getByText(/Speaks in their own voice/)).toBeVisible();
+  await snap(window, 'film-1b-voice');
+  // A built-in voice can still be chosen instead.
   await panel.getByRole('combobox').selectOption('bf_emma');
+  await expect(panel.getByText(/Speaks in the built-in voice Emma/)).toBeVisible();
   // A second picture that is not wanted is deleted again.
   await panel.getByRole('button', { name: 'Make another picture' }).click();
   await expect(panel.locator('.look-choice')).toHaveCount(2);

@@ -59,6 +59,11 @@ export const VoiceSchema = z.strictObject({
   language: z.string().optional(),
   /** Free-text description of timbre, range and delivery. */
   style: z.string(),
+  /**
+   * The exact words spoken in the voice sample (the audio file in `canonicalSheet`); models that copy a voice from a
+   * sample need its transcript. Set when the sample was made from `style` (a voice described in words).
+   */
+  sampleText: z.string().min(1).optional(),
   /** Provider-specific voice identifier, when a hosted voice is used instead of a sample. */
   providerVoice: z
     .strictObject({ providerId: z.string().min(1), voiceId: z.string().min(1) })

@@ -48,6 +48,10 @@ export const MAC_MANIFEST: ProviderManifest = {
 export function expectedSeconds(request: GenerationRequest): number {
   const h3 = request.provider.model?.startsWith('minimax-h3');
   const byCapability: Partial<Record<Capability, number>> = { image: 30, speech: 10, music: 50 };
+  // A voice made from a description, or a line copied from such a voice: Qwen3-TTS 1.7B, slower than Kokoro (UNVERIFIED).
+  const qwenVoice =
+    request.audioInputs.length > 0 || 'voiceDesign' in ((request.extras['mac'] ?? {}) as object);
+  if (request.capability === 'speech' && qwenVoice) return 40;
   if (request.capability !== 'video') return byCapability[request.capability] ?? 60;
   if (h3) return 1000;
   return request.quality === 'draft' ? 70 : 170;

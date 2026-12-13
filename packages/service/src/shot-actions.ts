@@ -3,15 +3,15 @@ import type { Entity, Id, Job, ProjectData, Quality } from '@tapestry/core';
 import type { ProviderManifest } from '@tapestry/providers';
 import { composeShot } from './compose';
 import { VOICES } from './compose-media';
+import { startLook, startMusic, startSpeech, useLook, deleteTake, dropLook } from './media-actions';
 import {
+  MAX_VOICE_TEXT,
   chooseVoice,
-  startLook,
-  startMusic,
-  startSpeech,
-  useLook,
-  deleteTake,
-  dropLook,
-} from './media-actions';
+  describeVoice,
+  dropVoiceSample,
+  startVoiceSample,
+  useVoiceSample,
+} from './voice-actions';
 import type { Production } from './production';
 
 /** What the shot actions need from the service. */
@@ -66,7 +66,15 @@ export type TakeAction =
   /** Choose the voice a character speaks with. */
   | { kind: 'voice'; entityId: string; voiceId: string }
   /** Describe how a character, place or prop looks (used for its pictures and in every shot it is in). */
-  | { kind: 'describe'; entityId: string; text: string };
+  | { kind: 'describe'; entityId: string; text: string }
+  /** Describe the voice a character should have, in words. */
+  | { kind: 'describe-voice'; entityId: string; text: string }
+  /** Make a sample of a character's described voice. */
+  | { kind: 'voice-sample'; entityId: string }
+  /** Make a voice sample the character's voice. */
+  | { kind: 'use-voice'; jobId: string }
+  /** Stop using a voice sample (it stays; a built-in voice is used again). */
+  | { kind: 'drop-voice'; jobId: string };
 
 /** The longest list of shots one action may name. */
 const MAX_SHOTS = 500;
@@ -93,7 +101,14 @@ export function parseTakeAction(value: unknown): TakeAction | undefined {
     case 'music':
       return isId(v['sceneId']) ? { kind: 'music', sceneId: v['sceneId'] } : undefined;
     case 'look':
-      return isId(v['entityId']) ? { kind: 'look', entityId: v['entityId'] } : undefined;
+    case 'voice-sample':
+      return isId(v['entityId']) ? { kind: v['kind'], entityId: v['entityId'] } : undefined;
+    case 'describe-voice':
+      return isId(v['entityId']) &&
+        typeof v['text'] === 'string' &&
+        v['text'].length <= MAX_VOICE_TEXT
+        ? { kind: 'describe-voice', entityId: v['entityId'], text: v['text'] }
+        : undefined;
     case 'voice':
       return isId(v['entityId']) && VOICES.some((voice) => voice.id === v['voiceId'])
         ? { kind: 'voice', entityId: v['entityId'], voiceId: v['voiceId'] as string }
@@ -119,6 +134,8 @@ export function parseTakeAction(value: unknown): TakeAction | undefined {
       return { kind: 'accept', jobId, ...(v['replace'] === true && { replace: true }) };
     case 'use-look':
     case 'drop-look':
+    case 'use-voice':
+    case 'drop-voice':
     case 'final':
     case 'another':
     case 'retry':
@@ -157,6 +174,14 @@ export async function runAction(context: ActionContext, action: TakeAction): Pro
       return startMusic(context, action.sceneId);
     case 'voice':
       return chooseVoice(context, action.entityId, action.voiceId);
+    case 'describe-voice':
+      return describeVoice(context, action.entityId, action.text);
+    case 'voice-sample':
+      return startVoiceSample(context, action.entityId);
+    case 'use-voice':
+      return useVoiceSample(context, action.jobId);
+    case 'drop-voice':
+      return dropVoiceSample(context, action.jobId);
     case 'describe': {
       const entity = context.data.entities.find((e) => e.id === action.entityId);
       if (!entity) throw new Error('That character, place or prop does not exist any more');

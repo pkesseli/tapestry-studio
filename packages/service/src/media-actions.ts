@@ -1,7 +1,8 @@
-import { createEntity, isLiveTake } from '@tapestry/core';
+import { isLiveTake } from '@tapestry/core';
 import type { Entity, Id, Job } from '@tapestry/core';
 import { composeLook, composeMusic, composeSpeech } from './compose-media';
 import type { ActionContext } from './shot-actions';
+import { forgetVoiceSample } from './voice-actions';
 
 /**
  * Finds an entity.
@@ -125,31 +126,6 @@ export async function startMusic(context: ActionContext, sceneId: string): Promi
 }
 
 /**
- * Sets the voice a character speaks with: its voice entity is created the first time, then updated.
- * @param context What the actions need.
- * @param characterId The character.
- * @param voiceId A voice id from {@link VOICES}.
- * @throws {Error} When it is not a character.
- */
-export function chooseVoice(context: ActionContext, characterId: string, voiceId: string): void {
-  const character = requireEntity(context, characterId);
-  if (character.kind !== 'character') throw new Error('Only characters have a voice');
-  const existing = context.data.entities.find((e) => e.id === character.voiceId);
-  const voice =
-    existing?.kind === 'voice'
-      ? existing
-      : (createEntity({ kind: 'voice', name: `${character.name}'s voice` }) as Extract<
-          Entity,
-          { kind: 'voice' }
-        >);
-  context.replaceEntity({
-    ...voice,
-    providerVoice: { providerId: 'kokoro', voiceId },
-  });
-  context.replaceEntity({ ...character, voiceId: voice.id as Id<'voc'> });
-}
-
-/**
  * Deletes a take of any kind with its files, on the person's explicit request. A take still at work is stopped first;
  * an accepted one is un-accepted first (the delete is the explicit decision the freeze rule asks for). A picture also
  * leaves its entity's references, so no shot is sent a file that is gone.
@@ -160,6 +136,7 @@ export async function deleteTake(context: ActionContext, job: Job): Promise<void
   if (['approved', 'queued', 'running'].includes(job.state))
     await context.production.cancel(job.id);
   if (job.request.capability === 'image') await forgetPicture(context, job);
+  if (job.request.capability === 'speech') await forgetVoiceSample(context, job);
   if (job.state === 'accepted') await context.production.unaccept(job.id);
   await context.production.discard(job.id);
 }

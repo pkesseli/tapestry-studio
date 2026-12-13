@@ -1351,3 +1351,22 @@ body,
 .look-choice:not([data-in-use]) .look-pick:hover img {
   border-color: var(--teal);
 }
+
+.voice-section {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.voice-sample {
+  align-items: center;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+.voice-sample[data-in-use] {
+  border-color: var(--teal);
+}
+.voice-sample audio {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+}

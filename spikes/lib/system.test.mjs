@@ -13,4 +13,5 @@ test('describing this computer never throws and always names the tools it looked
   expect(system.platform).toBe(process.platform);
   expect(Object.keys(system.tools)).toEqual(expect.arrayContaining(['node', 'ffmpeg', 'python3']));
   expect(system.tools.node).toMatch(/^v\d+/);
-});
+  // Starting each tool to ask its version can take several seconds on Windows.
+}, 30_000);

@@ -114,6 +114,12 @@ reference pictures (plan 07). The Mac stays a shared computer: the server only r
 - **Lip sync:** ltx-2-mlx has `a2v` (video conditioned on given audio, with a start image), documented as "dev +
   CFG"; whether it works with the distilled int4 pack is UNVERIFIED. Until then a spoken line (Kokoro) is laid over the
   shot's video, whose own sound is dropped; the last frame is held when the line is longer than the clip.
+- **Voices from words:** Qwen3-TTS (Apache-2.0, Alibaba, 2026-01; source: Qwen model cards and mlx-audio README,
+  read 2026-12-13). The 1.7B VoiceDesign model makes a voice from a description; the Base models copy a voice from a
+  sample of about 3 s and need its transcript. The app designs a sample once, then speaks every line with Base and
+  that sample, which keeps the voice the same across lines. Through mlx-audio (`--instruct`, `--ref_audio`,
+  `--ref_text`): UNVERIFIED on the Mac (mlx-audio 0.6.5 there may predate Qwen3-TTS; 0.6.10 is current), speed and
+  memory unmeasured. Kokoro stays for the built-in voices (about 3 s a line).
 - **Assembly** runs on the laptop with ffmpeg as an external program (`@tapestry/media`): every shot becomes a
   1280x720, 24 fps, AAC piece so pieces join without re-encoding; music at 30 % under the scene. Development uses
   conda-forge's ffmpeg 9.1 in the project environment (a GPL build: fine for development, plan 19 ships an LGPL one).

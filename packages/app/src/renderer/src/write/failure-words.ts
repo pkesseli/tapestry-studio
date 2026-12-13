@@ -57,8 +57,11 @@ function whatWords(
       const name = entities.find((e) => e.id === take.targetId)?.name ?? 'someone';
       return `${name}'s picture`;
     }
-    case 'speech':
+    case 'speech': {
+      const speaker = entities.find((e) => e.id === take.targetId);
+      if (speaker) return `a sample of ${speaker.name}'s voice`;
       return `the line in ${shotWords(scenes, take.targetId)}`;
+    }
     case 'music': {
       const at = scenes.findIndex((s) => s.id === take.targetId);
       return at >= 0 ? `the music of scene ${at + 1}` : 'music';

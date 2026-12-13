@@ -33,20 +33,33 @@ function stableIndex(text: string): number {
   return hash;
 }
 
+/** The voice a character speaks with. */
+export interface CastVoice {
+  /** The built-in voice's id, or the voice entity's id for a voice made from a description. */
+  id: string;
+  /** False while the voice is a stable pick the person has not chosen. */
+  chosen: boolean;
+  /** For a voice made from a description: the sample every line copies, and its exact words. */
+  sample?: { path: string; text: string };
+}
+
 /**
- * The voice a character speaks with: the one chosen for it, else a stable pick from {@link VOICES} by its name.
+ * The voice a character speaks with: a sample made from a description and chosen for it, else the built-in voice
+ * chosen for it, else a stable pick from {@link VOICES} by its name.
  * @param character The speaker, if the script's speaker is in the cast.
  * @param entities The whole cast, to find the character's voice entity.
- * @returns The voice id and whether it was chosen by the person.
  */
-export function voiceOf(
-  character: Entity | undefined,
-  entities: readonly Entity[],
-): { id: string; chosen: boolean } {
+export function voiceOf(character: Entity | undefined, entities: readonly Entity[]): CastVoice {
   if (character?.kind === 'character' && character.voiceId) {
     const voice = entities.find((e) => e.id === character.voiceId);
-    if (voice?.kind === 'voice' && voice.providerVoice) {
-      return { id: voice.providerVoice.voiceId, chosen: true };
+    if (voice?.kind === 'voice') {
+      const path = voice.canonicalSheet.find((p) =>
+        voice.references.some((ref) => ref.path === p && ref.mediaType === 'audio'),
+      );
+      if (path && voice.sampleText) {
+        return { id: voice.id, chosen: true, sample: { path, text: voice.sampleText } };
+      }
+      if (voice.providerVoice) return { id: voice.providerVoice.voiceId, chosen: true };
     }
   }
   const pick = VOICES[stableIndex(character?.name ?? '') % VOICES.length] as VoiceOption;
@@ -113,14 +126,16 @@ export function composeSpeech(
   const text = line?.text.trim();
   if (!line || !text) return undefined;
   const speaker = entities.find((e) => e.id === line.speakerId);
+  const voice = voiceOf(speaker, entities);
+  // A voice made from a description is copied from its sample; the copying model needs the sample's words.
   return {
     capability: 'speech',
     provider: { providerId },
     prompt: text,
     references: [],
-    audioInputs: [],
+    audioInputs: voice.sample ? [voice.sample.path] : [],
     seed,
-    extras: { mac: { voice: voiceOf(speaker, entities).id } },
+    extras: { mac: voice.sample ? { sampleText: voice.sample.text } : { voice: voice.id } },
   };
 }
 

@@ -18,7 +18,13 @@ pictures and voices, keyframes from pictures, spoken lines, scene music, "Make t
 3. Same for `--make video-draft --ref ...` (half-size `generate --distilled` from the keyframe).
 4. Record times and what identity looks like in `doc/readme/providers.md`, "The local film path"; remove UNVERIFIED
    where checked.
-5. Optional: try `ltx-2-mlx a2v --distilled` with a Kokoro line and a keyframe (lip sync). Record whether it runs on
+5. Voices from words: upgrade mlx-audio in `~/tapestry-spikes/mlx-audio`
+   (`uv pip install --python .venv/bin/python -U mlx-audio`), restart the server, then from the laptop
+   `pnpm model-check --make speech --describe "hoarse, low and slow, an old sailor" --prompt "Is anyone there?"` and
+   `pnpm model-check --make speech --sample model-check-out/speech-speech.wav --sample-text "Is anyone there?" --prompt "Fine. Then I will go on alone."`.
+   Check that both sound like the description and like each other; record times and memory in providers.md and fix
+   flags in `packages/model-server/src/qwen-tts.ts` if mlx-audio disagrees.
+6. Optional: try `ltx-2-mlx a2v --distilled` with a Kokoro line and a keyframe (lip sync). Record whether it runs on
    the int4 pack and how long it takes; do not wire it into the server yet.
 
 ## Acceptance
