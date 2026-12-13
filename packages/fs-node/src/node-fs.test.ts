@@ -2,7 +2,7 @@ import { mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { NodeFs } from './node-fs';
+import { NodeFs, renameWithRetry } from './node-fs';
 
 /** Creates an empty temporary project folder. */
 const tempFs = async (): Promise<{ fs: NodeFs; dir: string }> => {
@@ -43,4 +43,33 @@ test('refuses paths that escape the project folder', async () => {
   const { fs } = await tempFs();
   await expect(fs.readText('../outside.txt')).rejects.toThrow(/escapes/);
   await expect(fs.writeText('../outside.txt', 'x')).rejects.toThrow(/escapes/);
+});
+
+/**
+ * A rename that fails with the given codes first, then succeeds.
+ * @param codes Error codes of the failing attempts.
+ */
+function flaky(codes: string[]) {
+  const calls: string[] = [];
+  const renameFile = (from: string, to: string): Promise<void> => {
+    calls.push(`${from}>${to}`);
+    const code = codes.shift();
+    return code ? Promise.reject(Object.assign(new Error(code), { code })) : Promise.resolve();
+  };
+  return { calls, renameFile };
+}
+
+test('a file held for a moment by another program (OneDrive) is replaced once it is free', async () => {
+  const { calls, renameFile } = flaky(['EPERM', 'EBUSY', 'EACCES']);
+  await renameWithRetry('a.tmp', 'a', renameFile, [0, 0, 0, 0]);
+  expect(calls).toHaveLength(4);
+});
+
+test('a file that stays held, or any other error, is reported', async () => {
+  const held = flaky(['EPERM', 'EPERM', 'EPERM']);
+  await expect(renameWithRetry('a.tmp', 'a', held.renameFile, [0, 0])).rejects.toThrow('EPERM');
+  expect(held.calls).toHaveLength(3);
+  const missing = flaky(['ENOENT']);
+  await expect(renameWithRetry('a.tmp', 'a', missing.renameFile, [0, 0])).rejects.toThrow('ENOENT');
+  expect(missing.calls).toHaveLength(1);
 });

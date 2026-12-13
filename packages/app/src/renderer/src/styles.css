@@ -1297,3 +1297,7 @@ body,
   border-radius: 10px;
   background: #101420;
 }
+.cast-body select {
+  width: 100%;
+  min-width: 0;
+}

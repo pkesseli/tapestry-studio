@@ -117,8 +117,10 @@ export function CastCard({ entity, mentions, open, onToggle, studio }: CastCardP
             </div>
           )}
           {entity.kind === 'character' && voice && (
-            <label className="row" style={{ gap: 6 }}>
-              <span className="tiny muted">Voice</span>
+            <label className="col" style={{ gap: 4 }}>
+              <span className="tiny muted">
+                Voice{!voice.chosen && ' · picked for you until you choose one'}
+              </span>
               <select
                 value={voice.id}
                 onChange={(event) => actions.voice(entity.id, event.target.value)}
@@ -129,7 +131,6 @@ export function CastCard({ entity, mentions, open, onToggle, studio }: CastCardP
                   </option>
                 ))}
               </select>
-              {!voice.chosen && <span className="tiny muted">picked for you</span>}
             </label>
           )}
         </div>

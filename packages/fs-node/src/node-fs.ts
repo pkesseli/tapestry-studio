@@ -3,6 +3,41 @@ import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/p
 import { dirname, resolve, sep } from 'node:path';
 import type { DirEntry, FsPort } from '@tapestry/core';
 
+/** Errors Windows gives while another program (OneDrive, a virus scanner, the search indexer) briefly holds a file. */
+const TRANSIENT = new Set(['EPERM', 'EACCES', 'EBUSY']);
+
+/** Pauses between attempts to replace a held file, in milliseconds: about 4 s in all, then the error is reported. */
+export const RENAME_RETRY_MS: readonly number[] = [20, 40, 80, 160, 320, 500, 500, 750, 750, 1000];
+
+/**
+ * Renames a file, waiting and trying again while Windows reports it as held by another program. Project folders often
+ * live in OneDrive (the documents folder is redirected there), which opens a file it has just seen change to sync it;
+ * replacing it in that moment fails with EPERM although nothing is wrong.
+ * @param from Current path.
+ * @param to New path; an existing file there is replaced.
+ * @param renameFile The rename to use (tests pass a fake).
+ * @param delays Pauses between attempts.
+ * @throws The last error when the file stays held, or at once for any other error.
+ */
+export async function renameWithRetry(
+  from: string,
+  to: string,
+  renameFile: (from: string, to: string) => Promise<void> = rename,
+  delays: readonly number[] = RENAME_RETRY_MS,
+): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await renameFile(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? '';
+      const delay = delays[attempt];
+      if (!TRANSIENT.has(code) || delay === undefined) throw error;
+      await new Promise((done) => setTimeout(done, delay));
+    }
+  }
+}
+
 /** {@link FsPort} backed by a real folder on disk. Writes are atomic: temp file, then rename. */
 export class NodeFs implements FsPort {
   /** Absolute path of the project folder. */
@@ -59,7 +94,7 @@ export class NodeFs implements FsPort {
     const temporary = `${target}.${randomBytes(4).toString('hex')}.tmp`;
     try {
       await writeFile(temporary, data);
-      await rename(temporary, target);
+      await renameWithRetry(temporary, target);
     } catch (error) {
       await rm(temporary, { force: true });
       throw error;
