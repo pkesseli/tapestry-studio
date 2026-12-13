@@ -18,9 +18,10 @@ export function lookOf(entity: Entity): string | undefined {
 }
 
 /**
- * Where a character, place or prop gets its look: a description, pictures made from it, and choosing the one it is
- * drawn from in every shot (click a picture to use it, click again to stop). Shown in the scene panel's cast cards and,
- * larger, in the Library.
+ * Where a character, place or prop gets its look: a description, pictures made from it (or brought in), and choosing
+ * the ones it is drawn from in every shot (click a picture to use it, click again to stop). The first one in use is
+ * the main picture; "Make angles" draws more views from it. Shown in the scene panel's cast cards and, larger, in the
+ * Library.
  * @param props.entity The entity.
  * @param props.studio State and actions.
  */
@@ -63,10 +64,28 @@ export function LookSection({ entity, studio }: { entity: Entity; studio: Studio
         >
           {pictures.length === 0 ? 'Make a picture' : 'Make another picture'}
         </button>
-        <span className="tiny muted">
-          Click a picture to use it in every shot {entity.name} is in.
-        </span>
+        {look && (
+          <button
+            type="button"
+            className="btn sm"
+            title={`More views of ${entity.name}, drawn from the main picture`}
+            onClick={() => actions.angles(entity.id)}
+          >
+            Make angles
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn sm ghost"
+          title="Use a photo or picture of your own"
+          onClick={() => actions.importFile(entity.id, 'picture')}
+        >
+          Bring in a photo…
+        </button>
       </div>
+      <span className="tiny muted">
+        Click pictures to use them in every shot {entity.name} is in; the first is the main one.
+      </span>
       {failed && (
         <div className="notice col" role="alert" style={{ gap: 6 }}>
           <span className="small">
@@ -92,20 +111,22 @@ export function LookSection({ entity, studio }: { entity: Entity; studio: Studio
             <LookChoice
               key={picture.jobId}
               picture={picture}
-              inUse={picture.path !== undefined && picture.path === look}
+              inUse={picture.path !== undefined && entity.canonicalSheet.includes(picture.path)}
+              main={picture.path !== undefined && picture.path === look}
+              onMain={() => actions.mainLook(picture.jobId)}
               showTimes={making.showTimes}
               now={now}
               name={entity.name}
               onToggle={() =>
-                picture.path !== undefined && picture.path === look
+                picture.path !== undefined && entity.canonicalSheet.includes(picture.path)
                   ? actions.dropLook(picture.jobId)
                   : actions.useLook(picture.jobId)
               }
               onDelete={() =>
                 actions.remove(
                   picture.jobId,
-                  picture.path !== undefined && picture.path === look
-                    ? `Delete the picture ${entity.name} is drawn from? Shots made from now on will not use it.`
+                  picture.path !== undefined && entity.canonicalSheet.includes(picture.path)
+                    ? `Delete a picture ${entity.name} is drawn from? Shots made from now on will not use it.`
                     : undefined,
                 )
               }
@@ -118,11 +139,14 @@ export function LookSection({ entity, studio }: { entity: Entity; studio: Studio
 }
 
 /**
- * One picture to choose from. Clicking it switches it on as the look (any other look goes off) or off again; the
- * hover text says which. The red × deletes it, or stops it while it is being made.
+ * One picture to choose from. Clicking it switches it on (it joins the pictures the entity is drawn from) or off
+ * again; the hover text says which. One in use can be made the main one. The red × deletes it, or stops it while it is
+ * being made.
  * @param props.picture The picture take.
  * @param props.name Whose picture it is.
- * @param props.inUse Whether it is the entity's look.
+ * @param props.inUse Whether the entity is drawn from it.
+ * @param props.main Whether it is the main picture.
+ * @param props.onMain Makes it the main picture.
  * @param props.showTimes Whether to say how long it takes.
  * @param props.now Current time, for the time left.
  * @param props.onToggle Makes it the look, or stops using it.
@@ -132,6 +156,8 @@ function LookChoice({
   picture,
   name,
   inUse,
+  main,
+  onMain,
   showTimes,
   now,
   onToggle,
@@ -140,6 +166,8 @@ function LookChoice({
   picture: MediaTake;
   name: string;
   inUse: boolean;
+  main: boolean;
+  onMain(): void;
   showTimes: boolean;
   now: number;
   onToggle(): void;
@@ -157,7 +185,7 @@ function LookChoice({
   }
   const action = inUse
     ? `In use: ${name} is drawn from this picture in every shot. Click to stop using it.`
-    : `Click to use this picture for ${name} in every shot.`;
+    : `Click to draw ${name} from this picture too, in every shot.`;
   return (
     <div className="look-choice has-x" data-in-use={inUse || undefined}>
       <button
@@ -170,7 +198,19 @@ function LookChoice({
       >
         <img src={mediaUrl(picture.path)} alt="" />
       </button>
-      <span className="tiny muted">{inUse ? '✓ In use' : ' '}</span>
+      <span className="row tiny muted" style={{ gap: 4 }}>
+        {inUse ? (main ? '✓ In use · main' : '✓ In use') : ' '}
+        {inUse && !main && (
+          <button
+            type="button"
+            className="link-button"
+            title={`Make this the main picture of ${name}: shown as ${name} and sent first with every shot`}
+            onClick={onMain}
+          >
+            make main
+          </button>
+        )}
+      </span>
       <DeleteX label="Delete this picture" onDelete={onDelete} />
     </div>
   );

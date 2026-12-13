@@ -137,6 +137,46 @@ export interface ShotActions {
    */
   screenTest(entityId: string, text: string): void;
   /**
+   * Keeps a screen test in the reel, or stops keeping it.
+   * @param jobId The screen test.
+   * @param keep Keep it.
+   */
+  keep(jobId: string, keep: boolean): void;
+  /**
+   * Makes more views of an entity from its main picture.
+   * @param entityId The entity.
+   */
+  angles(entityId: string): void;
+  /**
+   * Makes a picture the main one its entity is drawn from.
+   * @param jobId The picture take.
+   */
+  mainLook(jobId: string): void;
+  /**
+   * Renames an entity; the old name stays as an alias.
+   * @param entityId The entity.
+   * @param name The new name.
+   */
+  rename(entityId: string, name: string): void;
+  /**
+   * Deletes an entity with everything made of it.
+   * @param entityId The entity.
+   */
+  deleteStar(entityId: string): void;
+  /**
+   * Merges another entity into one.
+   * @param entityId The one kept.
+   * @param otherId The one merged into it.
+   */
+  merge(entityId: string, otherId: string): void;
+  /**
+   * Asks for a file and brings it in as a picture or a voice recording.
+   * @param entityId The entity.
+   * @param use What the file is for.
+   * @param text For a recording: the words said in it.
+   */
+  importFile(entityId: string, use: 'picture' | 'voice', text?: string): void;
+  /**
    * Describes how a character, place or prop looks.
    * @param entityId The entity.
    * @param text The description.
@@ -251,6 +291,19 @@ export function useStudio(initial: StudioState): Studio {
     dropVoice: (jobId) => act({ kind: 'drop-voice', jobId }),
     describe: (entityId, text) => act({ kind: 'describe', entityId, text }),
     screenTest: (entityId, text) => act({ kind: 'screen-test', entityId, text }),
+    keep: (jobId, keep) => act({ kind: 'keep', jobId, keep }),
+    angles: (entityId) => act({ kind: 'angles', entityId }),
+    mainLook: (jobId) => act({ kind: 'main-look', jobId }),
+    rename: (entityId, name) => act({ kind: 'rename', entityId, name }),
+    deleteStar: (entityId) => act({ kind: 'delete-star', entityId }),
+    merge: (entityId, otherId) => act({ kind: 'merge', entityId, otherId }),
+    importFile: (entityId, use, text) => {
+      setError(null);
+      window.tapestry.importFile(entityId, use, text).then(
+        (next) => next && adopt(next),
+        (cause: unknown) => setError(plainError(cause)),
+      );
+    },
     voice: (entityId, voiceId) => act({ kind: 'voice', entityId, voiceId }),
     speech: (shotIds, again) => act({ kind: 'speech', shotIds, ...(again && { again }) }),
     music: (sceneId) => act({ kind: 'music', sceneId }),

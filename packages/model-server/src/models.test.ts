@@ -47,6 +47,18 @@ test('the right model is chosen by quality and model name', () => {
   );
   expect(chosen(video({ capability: 'speech' }))).toBe('kokoro');
   expect(chosen(video({ capability: 'image' }))).toBe('flux2-klein');
+  const angle = video({
+    capability: 'image',
+    references: [{ path: 'maria.png', mediaType: 'image', role: 'face', label: 'Maria' }],
+  });
+  expect(chosen(angle)).toBe('flux2-klein-edit');
+  const edit = macRunners(layout).find((r) => r.id === 'flux2-klein-edit');
+  const inputs = [{ path: 'maria.png', file: '/job/inputs/0.png', mediaType: 'image' as const }];
+  const args = edit?.plan({ request: angle, jobDir: '/job', inputs }).steps[0]?.args ?? [];
+  expect(args.slice(args.indexOf('--image-paths'), args.indexOf('--image-paths') + 2)).toEqual([
+    '--image-paths',
+    '/job/inputs/0.png',
+  ]);
 });
 
 /**

@@ -9,6 +9,7 @@ export const IPC_CHANNELS = {
   saveWorkspace: 'studio:save-workspace',
   exportScript: 'studio:export-script',
   act: 'studio:act',
+  importFile: 'studio:import-file',
   filmPlan: 'studio:film-plan',
   makeFilm: 'studio:make-film',
   showFilm: 'studio:show-film',
@@ -64,6 +65,19 @@ export interface TapestryApi {
    * @param action What to do.
    */
   act(action: TakeAction): Promise<StudioState>;
+  /**
+   * Asks for a file and brings it in: a photo as a picture of a character, place or prop, or a recording as a sample
+   * of a character's voice.
+   * @param entityId The character, place or prop.
+   * @param use What the file is for.
+   * @param text For a recording: the exact words said in it.
+   * @returns The new state, or undefined when the person chose no file.
+   */
+  importFile(
+    entityId: string,
+    use: 'picture' | 'voice',
+    text?: string,
+  ): Promise<StudioState | undefined>;
   /** What the film would be made of right now, and what is missing. */
   filmPlan(): Promise<FilmPlan>;
   /** Puts the film together from everything made so far (needs ffmpeg). */

@@ -1,9 +1,9 @@
 import { ENTITY_FOLDERS, WorkspaceSchema } from '@tapestry/core';
 import type { EntityKind, Workspace } from '@tapestry/core';
-import { parseTakeAction } from '@tapestry/service';
+import { IMPORTABLE, MAX_IMPORT_BYTES, parseTakeAction } from '@tapestry/service';
 import type { ProjectService } from '@tapestry/service';
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, stat, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { BrowserWindow, app, dialog, ipcMain } from 'electron';
 import { IPC_CHANNELS } from '../shared/api';
 
@@ -61,6 +61,34 @@ export function registerIpc(service: ProjectService): void {
     await writeFile(result.filePath, text, 'utf8');
     return { saved: true, path: result.filePath };
   });
+  ipcMain.handle(
+    IPC_CHANNELS.importFile,
+    async (_event, entityId: unknown, use: unknown, text: unknown) => {
+      if (typeof entityId !== 'string' || (use !== 'picture' && use !== 'voice'))
+        throw new Error('Invalid import');
+      if (text !== undefined && (typeof text !== 'string' || text.length > 1000))
+        throw new Error('Invalid import');
+      // The file is chosen here, in the main process: the renderer never names a path to read.
+      const result = await dialog.showOpenDialog({
+        title: use === 'picture' ? 'Bring in a photo' : 'Bring in a voice recording',
+        properties: ['openFile'],
+        filters: [
+          { name: use === 'picture' ? 'Pictures' : 'Recordings', extensions: [...IMPORTABLE[use]] },
+        ],
+      });
+      const file = result.filePaths[0];
+      if (result.canceled || !file) return undefined;
+      if ((await stat(file)).size > MAX_IMPORT_BYTES)
+        throw new Error('That file is larger than 50 MB');
+      return service.importFile({
+        entityId,
+        use,
+        fileName: basename(file),
+        bytes: new Uint8Array(await readFile(file)),
+        ...(typeof text === 'string' && { text }),
+      });
+    },
+  );
   ipcMain.handle(IPC_CHANNELS.createEntity, (_event, input: unknown) => {
     if (!isEntityInput(input)) throw new Error('Invalid entity');
     return service.createEntity(input);

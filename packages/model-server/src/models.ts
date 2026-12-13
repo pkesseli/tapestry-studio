@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { GenerationRequest } from '@tapestry/core';
 import { h3Runner } from './h3';
 import { planKeyframe } from './keyframe';
+import { fluxEditRunner } from './picture-edit';
 import { qwenVoiceRunners } from './qwen-tts';
 import type { Plan, PlanContext, Runner } from './runner';
 import { FPS, frameCount, missing, safePrompt } from './shared';
@@ -298,6 +299,8 @@ export function macRunners(layout: MacLayout): Runner[] {
   return [
     h3Runner(layout),
     ...ltxRunners(layout),
+    // Before the plain one: it takes the picture requests that are drawn from other pictures.
+    fluxEditRunner(layout),
     fluxRunner(layout),
     // Before Kokoro: they take the speech requests that carry a voice description or a voice sample.
     ...qwenVoiceRunners(layout),

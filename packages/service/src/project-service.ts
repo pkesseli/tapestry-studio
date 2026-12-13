@@ -7,77 +7,25 @@ import {
   saveProject,
   stableStringify,
 } from '@tapestry/core';
-import type {
-  Entity,
-  FsPort,
-  NewEntityInput,
-  ProjectData,
-  Quality,
-  Estimate,
-  Scene,
-  Workspace,
-} from '@tapestry/core';
-import type { ProviderRegistry } from '@tapestry/providers';
-import type { ProviderManifest } from '@tapestry/providers';
-import type { QueueOptions } from '@tapestry/queue';
+import type { FsPort, NewEntityInput, ProjectData, Workspace } from '@tapestry/core';
+import type { ProviderManifest, ProviderRegistry } from '@tapestry/providers';
 import { analyze, deriveScenes, exportScreenplay } from '@tapestry/script';
 import type { ExportOptions } from '@tapestry/script';
 import { VOICES, voiceOf } from './compose-media';
-import type { VoiceOption } from './compose-media';
 import { planFilm } from './film';
 import type { FilmPlan } from './film';
 import { clipsOf, mediaTakesOf, planSampleFootage, takesOf } from './footage';
-import type { MediaTake, SampleClip, SceneClip, ShotTake } from './footage';
+import type { SampleClip } from './footage';
+import { importMedia } from './imports';
+import type { ImportInput } from './imports';
 import { Production } from './production';
 import { runAction } from './shot-actions';
 import type { ActionContext, TakeAction } from './shot-actions';
 import { defaultRegistry, readWorkspace } from './setup';
+import type { OpenOptions, StudioState } from './studio-state';
 import { MAIN_SCRIPT, STARTER_PROJECT_NAME, STARTER_SCREENPLAY } from './starter';
-import type { CastVoice } from './compose-media';
 
-/** What the Write section shows: the screenplay, who is in the cast, and the scenes derived from the text. */
-export interface StudioState {
-  projectName: string;
-  /** Project-relative path of the screenplay being edited. */
-  scriptPath: string;
-  scriptText: string;
-  entities: Entity[];
-  scenes: Scene[];
-  /** Videos made for the shots of the scenes (none until something has been made). */
-  clips: SceneClip[];
-  /** Every attempt at every shot, including those still being made, so the interface can show progress and choices. */
-  takes: ShotTake[];
-  /** Where the user was working last: the scene, the cursor and which acts are folded. */
-  workspace: Workspace;
-  /** True while only the mock provider makes things: everything made is a sample, not the film. */
-  practice: boolean;
-  /** What making one typical shot costs at each quality; absent when the provider cannot make that quality. */
-  estimates: Partial<Record<Quality, Estimate>>;
-  /** Looks of the cast, spoken lines and scene music, made or being made. */
-  media: MediaTake[];
-  /** Voices a character can be given. */
-  voices: readonly VoiceOption[];
-  /** The voice each character speaks with (chosen, or picked for it until one is chosen), by character id. */
-  castVoices: Record<string, CastVoice>;
-}
-
-/** Options for creating a project that does not exist yet. */
-export interface OpenOptions {
-  /** Name of the new project. */
-  name?: string;
-  /** Text of the first screenplay. */
-  screenplay?: string;
-  /** Providers the project can use. Default: only the mock provider, which makes placeholder media (practice mode). */
-  registry?: ProviderRegistry;
-  /** Provider that "make this shot" uses. Default: `mock`. */
-  providerId?: string;
-  /** Model name to ask that provider for, when it offers more than one. */
-  model?: string;
-  /** Queue settings, for example a faster clock in tests. */
-  queue?: Partial<QueueOptions>;
-  /** Random numbers in [0, 1) for seeds; tests inject a fixed one. */
-  random?: () => number;
-}
+export type { OpenOptions, StudioState } from './studio-state';
 
 /** Saves that leave the job and artifact files to the queue, which owns them while the app runs. */
 const QUEUE_OWNS = { leaveQueueFiles: true } as const;
@@ -250,6 +198,18 @@ export class ProjectService {
   }
 
   /**
+   * Brings in the person's own photo or recording for a character, place or prop ({@link importMedia}).
+   * @param input The file and what it is for.
+   * @throws {Error} With a plain reason when it cannot be brought in.
+   */
+  importFile(input: ImportInput): Promise<StudioState> {
+    return this.serialize(async () => {
+      await importMedia(this.context(), input);
+      return this.refreshed();
+    });
+  }
+
+  /**
    * Does something with shots and their takes: make shots (one, or a whole scene) as drafts or finals, make the final of
    * an accepted draft, accept a take (optionally in place of the accepted one), try again, retry a failed take, or stop
    * one. Work continues in the background; {@link onChange} reports its progress.
@@ -265,6 +225,11 @@ export class ProjectService {
           replaceEntity: (entity) => {
             const others = this.data.entities.filter((e) => e.id !== entity.id);
             this.data = { ...this.data, entities: [...others, entity] };
+            castChanged = true;
+          },
+          removeEntity: (entityId) => {
+            const entities = this.data.entities.filter((e) => e.id !== entityId);
+            this.data = { ...this.data, entities };
             castChanged = true;
           },
         },
@@ -328,6 +293,9 @@ export class ProjectService {
       ...(this.options.model !== undefined && { model: this.options.model }),
       newSeed: () => this.newSeed(),
       replaceEntity: () => {
+        throw new Error('Changing the cast needs act()');
+      },
+      removeEntity: () => {
         throw new Error('Changing the cast needs act()');
       },
     };

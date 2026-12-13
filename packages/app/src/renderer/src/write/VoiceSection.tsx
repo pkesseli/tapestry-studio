@@ -28,6 +28,7 @@ export function VoiceSection({
   const voiceEntity = state.entities.find((e) => e.id === character.voiceId);
   const saved = voiceEntity?.kind === 'voice' ? voiceEntity.style : '';
   const [draft, setDraft] = useState(saved);
+  const [words, setWords] = useState<string | null>(null);
   const voice = state.castVoices[character.id];
   const samples = state.media.filter(
     (m) => m.targetId === character.id && m.capability === 'speech',
@@ -71,8 +72,47 @@ export function VoiceSection({
         >
           {live.length === 0 ? 'Make this voice' : 'Make another sample'}
         </button>
-        <span className="tiny muted">Listen to the samples and choose one.</span>
+        <button
+          type="button"
+          className="btn sm ghost"
+          title={`Use a recording of the voice you want ${character.name} to have`}
+          onClick={() => setWords(words === null ? '' : null)}
+        >
+          Bring in a recording…
+        </button>
       </div>
+      {words !== null && (
+        <div className="col" style={{ gap: 4 }}>
+          <label className="col" style={{ gap: 4 }}>
+            <span className="tiny muted">
+              The exact words said in the recording (copying a voice needs them)
+            </span>
+            <textarea
+              value={words}
+              rows={2}
+              placeholder="For example: Good morning. The ferry leaves at six."
+              onChange={(event) => setWords(event.target.value)}
+            />
+          </label>
+          <div className="row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              className="btn sm"
+              disabled={!words.trim()}
+              onClick={() => {
+                actions.importFile(character.id, 'voice', words);
+                setWords(null);
+              }}
+            >
+              Choose the recording…
+            </button>
+            <button type="button" className="btn sm ghost" onClick={() => setWords(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      <span className="tiny muted">Listen to the samples and choose one.</span>
       {failed && (
         <div className="notice col" role="alert" style={{ gap: 6 }}>
           <span className="small">The last sample could not be made: {failed.error}</span>

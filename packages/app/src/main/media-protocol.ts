@@ -14,8 +14,11 @@ const CONTENT_TYPES: Record<string, string> = {
   '.webm': 'video/webm',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
+  '.flac': 'audio/flac',
 };
 
 /**

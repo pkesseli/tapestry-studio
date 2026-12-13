@@ -1444,3 +1444,22 @@ button.tab {
   padding: 8px;
   text-align: center;
 }
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--teal-ink);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.screen-test[data-kept] video {
+  outline: 2px solid var(--teal);
+}
+.reel-player video {
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 8px;
+}

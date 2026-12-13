@@ -7,5 +7,6 @@ export * from './budget';
 export * from './discard';
 export * from './hash';
 export * from './job-store';
+export * from './outside';
 export * from './queue';
 export * from './transitions';

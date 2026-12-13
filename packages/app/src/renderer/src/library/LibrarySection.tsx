@@ -5,7 +5,9 @@ import { KIND_LABEL } from '../write/format';
 import { LookSection, lookOf } from '../write/LookSection';
 import { VoiceSection } from '../write/VoiceSection';
 import type { Studio } from '../write/useStudio';
+import { Problems } from '../write/Problems';
 import { ScreenTests } from './ScreenTests';
+import { StarHeader } from './StarHeader';
 import { appearancesOf, matches, needsOf } from './usage';
 
 /** The groups of the list, in order, with the kind each holds. */
@@ -130,6 +132,7 @@ export function LibrarySection({ studio, onShowScene }: LibraryProps) {
       </aside>
 
       <main className="main" aria-label={chosen ? chosen.name : 'Library'}>
+        <Problems studio={studio} />
         {chosen ? (
           <StarWork key={chosen.id} entity={chosen} studio={studio} />
         ) : (
@@ -206,10 +209,7 @@ function StarRow({
 function StarWork({ entity, studio }: { entity: Entity; studio: Studio }) {
   return (
     <div className="col star-work" style={{ gap: 24 }}>
-      <div className="row" style={{ gap: 10 }}>
-        <h1 className="h1">{entity.name}</h1>
-        <span className="chip">{KIND_LABEL[entity.kind]}</span>
-      </div>
+      <StarHeader entity={entity} studio={studio} />
       <section className="col star-part cast-body" style={{ gap: 8 }} aria-label="Look">
         <h2 className="h2">Look</h2>
         <LookSection entity={entity} studio={studio} />

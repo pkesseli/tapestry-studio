@@ -1,5 +1,8 @@
 import { isLiveTake } from '@tapestry/core';
-import type { Entity, Id, Job } from '@tapestry/core';
+import type { Entity, FileRef, Id, Job } from '@tapestry/core';
+
+/** What a reference picture shows. */
+type ReferenceRole = FileRef['role'];
 import { composeLook, composeMusic, composeSpeech } from './compose-media';
 import type { ActionContext } from './shot-actions';
 import { forgetVoiceSample } from './voice-actions';
@@ -49,36 +52,76 @@ export async function startLook(context: ActionContext, entityId: string): Promi
 }
 
 /**
- * Makes a finished picture the look of its entity: the take is accepted (kept as it is) and the picture becomes the
- * entity's reference, the one sent with every shot it is in. An earlier look stays among the references but leaves the
- * canonical sheet, so only one look is used at a time.
+ * The roles of the pictures an entity is drawn from: the first (the main picture) shows the face, place or prop; the
+ * others (angles, more of the same) rank after every main picture, so a shot with several people sends each one's
+ * main picture before anyone's second one.
+ * @param entity The entity.
+ * @param sheet The pictures it is drawn from, main first.
+ * @param added A picture to add to the references, if it is new.
+ */
+export function arrangeSheet(entity: Entity, sheet: readonly string[], added?: string): Entity {
+  const main: ReferenceRole =
+    entity.kind === 'location' ? 'place' : entity.kind === 'prop' ? 'prop' : 'face';
+  const more: ReferenceRole = entity.kind === 'character' ? 'body' : 'other';
+  const known = entity.references.some((ref) => ref.path === added);
+  const references = [
+    ...entity.references,
+    ...(added && !known ? [{ path: added, mediaType: 'image' as const, role: main }] : []),
+  ].map((ref) => {
+    const at = sheet.indexOf(ref.path);
+    return at < 0 || ref.mediaType !== 'image' ? ref : { ...ref, role: at === 0 ? main : more };
+  });
+  return { ...entity, references, canonicalSheet: [...sheet] };
+}
+
+/**
+ * The picture file of a finished picture take of an entity, with the entity.
  * @param context What the actions need.
  * @param jobId The picture take.
  * @throws {Error} When the take is not a finished picture of an entity.
  */
-export async function useLook(context: ActionContext, jobId: string): Promise<void> {
+async function pictureOf(
+  context: ActionContext,
+  jobId: string,
+): Promise<{ job: Job; entity: Entity; path: string }> {
   const job = context.production.queue.get(jobId as Id<'job'>);
   if (!job || job.request.capability !== 'image' || !job.targetId) {
     throw new Error('That picture does not exist any more');
   }
   const entity = requireEntity(context, job.targetId);
-  const others = context.production
-    .jobs()
-    .filter((j) => j.targetId === entity.id && j.id !== job.id && j.state === 'accepted');
-  for (const other of others) await context.production.unaccept(other.id);
-  if (job.state !== 'accepted') await context.production.accept(job.id);
   const [artifact] = await context.production.artifactsOf([job]);
   const file = artifact?.files.find((f) => f.mediaType === 'image');
   if (!file) throw new Error('That picture has no file');
-  const role = entity.kind === 'location' ? 'place' : entity.kind === 'prop' ? 'prop' : 'face';
-  context.replaceEntity({
-    ...entity,
-    references: [
-      ...entity.references.filter((ref) => ref.path !== file.path),
-      { path: file.path, mediaType: 'image', role },
-    ],
-    canonicalSheet: [file.path],
-  });
+  return { job, entity, path: file.path };
+}
+
+/**
+ * Adds a finished picture to the ones its entity is drawn from in every shot: the take is accepted (kept as it is)
+ * and the picture joins the canonical sheet; the first picture there is the main one.
+ * @param context What the actions need.
+ * @param jobId The picture take.
+ * @throws {Error} When the take is not a finished picture of an entity.
+ */
+export async function useLook(context: ActionContext, jobId: string): Promise<void> {
+  const { job, entity, path } = await pictureOf(context, jobId);
+  if (job.state !== 'accepted') await context.production.accept(job.id);
+  const sheet = entity.canonicalSheet.includes(path)
+    ? entity.canonicalSheet
+    : [...entity.canonicalSheet, path];
+  context.replaceEntity(arrangeSheet(entity, sheet, path));
+}
+
+/**
+ * Makes a picture the main one its entity is drawn from (adding it first if it is not used yet): the one shown as its
+ * avatar and sent first with every shot.
+ * @param context What the actions need.
+ * @param jobId The picture take.
+ */
+export async function mainLook(context: ActionContext, jobId: string): Promise<void> {
+  const { job, entity, path } = await pictureOf(context, jobId);
+  if (job.state !== 'accepted') await context.production.accept(job.id);
+  const sheet = [path, ...entity.canonicalSheet.filter((p) => p !== path)];
+  context.replaceEntity(arrangeSheet(entity, sheet, path));
 }
 
 /**
@@ -142,8 +185,8 @@ export async function deleteTake(context: ActionContext, job: Job): Promise<void
 }
 
 /**
- * Stops using a picture as its entity's look; the picture stays to choose again later. Shots made afterwards are sent
- * no picture of the entity until another is chosen.
+ * Stops using a picture for its entity; the picture stays to choose again later. When it was the main one, the next
+ * picture in use becomes the main one.
  * @param context What the actions need.
  * @param jobId The picture's job.
  */
@@ -166,9 +209,11 @@ async function forgetPicture(context: ActionContext, job: Job): Promise<void> {
     (await context.production.artifactsOf([job])).flatMap((a) => a.files.map((f) => f.path)),
   );
   if (!entity || !entity.references.some((ref) => paths.has(ref.path))) return;
-  context.replaceEntity({
-    ...entity,
-    references: entity.references.filter((ref) => !paths.has(ref.path)),
-    canonicalSheet: entity.canonicalSheet.filter((path) => !paths.has(path)),
-  });
+  const rest = { ...entity, references: entity.references.filter((ref) => !paths.has(ref.path)) };
+  context.replaceEntity(
+    arrangeSheet(
+      rest,
+      entity.canonicalSheet.filter((path) => !paths.has(path)),
+    ),
+  );
 }

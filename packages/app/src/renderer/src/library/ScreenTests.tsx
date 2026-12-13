@@ -25,6 +25,7 @@ export function ScreenTests({ entity, studio }: { entity: Entity; studio: Studio
   const failed = tests.at(-1)?.state === 'failed' ? tests.at(-1) : undefined;
   const now = useNow(live.some((m) => ['approved', 'queued', 'running'].includes(m.state)));
   const voice = state.castVoices[entity.id]?.sample?.path;
+  const kept = live.filter((m) => m.accepted && m.path);
   return (
     <section className="col star-part" style={{ gap: 8 }} aria-label="Screen tests">
       <h2 className="h2">Screen tests</h2>
@@ -58,6 +59,7 @@ export function ScreenTests({ entity, studio }: { entity: Entity; studio: Studio
           </span>
         )}
       </div>
+      {kept.length > 0 && <Reel name={entity.name} tests={kept} />}
       {failed && (
         <div className="notice col" role="alert" style={{ gap: 6 }}>
           <span className="small">The last screen test could not be made: {failed.error}</span>
@@ -87,7 +89,13 @@ export function ScreenTests({ entity, studio }: { entity: Entity; studio: Studio
                 making.showTimes,
               )}
               {...(voice !== undefined && { voice })}
-              onDelete={() => actions.remove(test.jobId)}
+              onKeep={() => actions.keep(test.jobId, !test.accepted)}
+              onDelete={() =>
+                actions.remove(
+                  test.jobId,
+                  test.accepted ? 'Delete this screen test from the reel?' : undefined,
+                )
+              }
             />
           ))}
         </div>
@@ -98,21 +106,24 @@ export function ScreenTests({ entity, studio }: { entity: Entity; studio: Studio
 
 /**
  * One screen test: the video once it exists (with the character's own voice to play along, when they have one), else
- * where it stands; the red × deletes it or stops it.
+ * where it stands; "Keep" puts it in the reel; the red × deletes it or stops it.
  * @param props.test The screen test's take.
  * @param props.status Where it stands, while it has no video yet.
  * @param props.voice The character's chosen voice sample, if any.
+ * @param props.onKeep Keeps it in the reel, or takes it out.
  * @param props.onDelete Deletes it (stops it first while it is being made).
  */
 function ScreenTest({
   test,
   status,
   voice,
+  onKeep,
   onDelete,
 }: {
   test: MediaTake;
   status: string;
   voice?: string;
+  onKeep(): void;
   onDelete(): void;
 }) {
   const [withVoice, setWithVoice] = useState(false);
@@ -125,7 +136,11 @@ function ScreenTest({
     );
   }
   return (
-    <div className="screen-test col has-x" style={{ gap: 4 }}>
+    <div
+      className="screen-test col has-x"
+      data-kept={test.accepted || undefined}
+      style={{ gap: 4 }}
+    >
       <video
         controls
         loop
@@ -152,7 +167,54 @@ function ScreenTest({
           <audio src={mediaUrl(voice)} preload="none" hidden />
         </label>
       )}
+      <button
+        type="button"
+        className={`btn sm${test.accepted ? ' primary' : ''}`}
+        aria-pressed={test.accepted}
+        title={
+          test.accepted
+            ? 'In the reel, kept exactly as it is. Click to take it out of the reel.'
+            : 'Keep it in the reel'
+        }
+        onClick={onKeep}
+      >
+        {test.accepted ? '✓ In the reel' : 'Keep in the reel'}
+      </button>
       <DeleteX label="Delete this screen test" onDelete={onDelete} />
+    </div>
+  );
+}
+
+/**
+ * The reel: the kept screen tests played one after another, the way a casting reel is watched.
+ * @param props.name Whose reel it is.
+ * @param props.tests The kept screen tests, oldest first (each has a file).
+ */
+function Reel({ name, tests }: { name: string; tests: readonly MediaTake[] }) {
+  const [at, setAt] = useState<number | null>(null);
+  const current = at === null ? undefined : tests[at];
+  return (
+    <div className="col reel-player" style={{ gap: 6 }} aria-label={`${name}'s reel`}>
+      <div className="row" style={{ gap: 8 }}>
+        <button type="button" className="btn sm" onClick={() => setAt(at === null ? 0 : null)}>
+          {at === null ? `▶ Play the reel (${tests.length})` : 'Close the reel'}
+        </button>
+        {current && (
+          <span className="tiny muted">
+            {(at ?? 0) + 1} of {tests.length}
+          </span>
+        )}
+      </div>
+      {current?.path && (
+        <video
+          key={current.jobId}
+          src={mediaUrl(current.path)}
+          autoPlay
+          controls
+          aria-label="Reel"
+          onEnded={() => setAt((i) => (i !== null && i + 1 < tests.length ? i + 1 : null))}
+        />
+      )}
     </div>
   );
 }

@@ -40,14 +40,18 @@ three-column rhythm: a list, the work, the details.
   yet, so pressing it again only fills gaps; time and cost are said before and the time left while it runs. Takes show a
   small preview to compare in the player; "Use this one instead" swaps the accepted take (the old one is kept).
 - **The cast gets its look in the panel.** Each character, place or prop of the scene opens to a description, pictures
-  made from it (click a picture to use it, click again to stop), and for characters a voice: their own, described in
-  words, with samples to listen to and choose from, or one of the built-in voices, listed apart (one is picked for
-  them until they get a voice). The chosen picture goes with every shot it is in; a shot whose people have no picture
+  made from it or brought in (click a picture to use it, click again to stop; several can be in use, the first is the
+  main one, "make main" changes it; "Make angles" draws profile and full-body views from the main one), and for
+  characters a voice: their own, described in words or brought in as a recording with its words, with samples to listen
+  to and choose from, or one of the built-in voices, listed apart (one is picked for them until they get a voice). The
+  pictures in use go with every shot it is in; a shot whose people have no picture
   says so, because they will look different from shot to shot.
 - **The Library** (decided 2026-12-13) is where stars are built at length, before or without a scene: everyone and
   everything in the film in a searchable list (Cast, Places, Things, each saying what it still needs), the same look and
   voice as the scene panel but larger, and **screen tests**: a few seconds on film drawn from the chosen picture, the way
-  shots are made, with an optional "what happens". Kept ones form the star's reel. The right column says whether it is
+  shots are made, with an optional "what happens". "Keep in the reel" accepts one; "Play the reel" plays the kept ones
+  in a row. Stars can be renamed (the old name stays an alias, so the script is untouched), merged ("the same as") and
+  deleted with everything made of them, after a question that says what goes. The right column says whether it is
   ready for the film and where it appears; a scene there opens it in Write. Write and Library share one project state
   and Write stays mounted, so switching never loses the cursor or undo history.
 - **Anything made can be deleted** with the red × in its corner (shown on hover): pictures, takes, lines, music,

@@ -15,7 +15,9 @@ pictures and voices, keyframes from pictures, spoken lines, scene music, "Make t
    `pnpm model-check --make video-final --ref <that picture>`. Confirm the job log shows the keyframe step and
    `--image <keyframe> 0 1.0`, and that the person in the video looks like the picture. Fix flags in
    `packages/model-server/src/keyframe.ts` and `models.ts` if the tools disagree with their docs.
-3. Same for `--make video-draft --ref ...` (half-size `generate --distilled` from the keyframe).
+3. Same for `--make video-draft --ref ...` (half-size `generate --distilled` from the keyframe). In the app, "Make
+   angles" in the Library uses the same edit command for pictures (`picture-edit.ts`): check a profile still looks
+   like the main picture.
 4. Record times and what identity looks like in `doc/readme/providers.md`, "The local film path"; remove UNVERIFIED
    where checked.
 5. Voices from words: upgrade mlx-audio in `~/tapestry-spikes/mlx-audio`

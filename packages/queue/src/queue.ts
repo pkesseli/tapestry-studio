@@ -1,7 +1,7 @@
 import { newId } from '@tapestry/core';
-import type { Budget, FsPort, GenerationRequest, Id, Job } from '@tapestry/core';
+import type { GenerationRequest, Id, Job } from '@tapestry/core';
 import { ProviderError } from '@tapestry/providers';
-import type { PollResult, Provider, ProviderConfig, ProviderRegistry } from '@tapestry/providers';
+import type { PollResult, Provider, ProviderOutput } from '@tapestry/providers';
 import { ArtifactStore } from './artifact-store';
 import { checkApproval, computeSpend } from './budget';
 import type { Spend } from './budget';
@@ -9,44 +9,13 @@ import { hashJson } from './hash';
 import { JobStore } from './job-store';
 import type { QueueEvent } from './job-store';
 import { discardJob } from './discard';
+import { recordImport, retargetJob } from './outside';
+import type { DraftOptions, QueueOptions } from './options';
 import { QueueError, assertTransition } from './transitions';
 
 export type { QueueEvent } from './job-store';
 
-/** Everything a queue needs from its surroundings. */
-export interface QueueOptions {
-  /** File system rooted at the project folder; jobs and artifacts are stored there. */
-  fs: FsPort;
-  registry: ProviderRegistry;
-  /** Provider configuration (API keys already resolved by the app). */
-  configFor?(providerId: string): ProviderConfig;
-  /** The project's spending limits; without one, providers that can cost money are refused. */
-  budget?: Budget | undefined;
-  /** Parallel jobs per provider id. Default: 1 for local providers, 4 otherwise. */
-  concurrency?: Record<string, number>;
-  /** Attempts (including the first) before a retryable failure becomes final. Default 4. */
-  maxAttempts?: number;
-  /** Seconds before the first retry; doubles each time. Default 2. */
-  backoffBaseSeconds?: number;
-  /** Pause between scheduler steps in `runUntilIdle`. Default 500 ms. */
-  pollIntervalMs?: number;
-  /** Clock; tests inject a fake one. */
-  now?(): Date;
-  /** Random numbers in [0, 1); tests inject a seeded one. */
-  random?(): number;
-  /** Waits; tests inject one that advances the fake clock. */
-  sleep?(ms: number): Promise<void>;
-}
-
-/** Extra information when creating a draft. */
-export interface DraftOptions {
-  /** Shot or section the result is for. */
-  targetId?: string;
-  /** Higher runs first. */
-  priority?: number;
-  /** On a final: the accepted draft job it follows (plan 09b). */
-  sourceJobId?: Id<'job'>;
-}
+export type { DraftOptions, QueueOptions } from './options';
 
 /** Persistent, restart-safe generation queue. See doc/readme/architecture.md for the lifecycle. */
 export class JobQueue {
@@ -217,6 +186,16 @@ export class JobQueue {
   /** Deletes a job that is neither at work nor accepted, with its results ({@link discardJob}). */
   discard(id: Id<'job'>): Promise<void> {
     return discardJob(this.store, this.artifacts, id);
+  }
+
+  /** Records a file the person brought in as a finished job ({@link recordImport}). */
+  import(request: GenerationRequest, output: ProviderOutput, targetId: string): Promise<Job> {
+    return recordImport(this.store, this.artifacts, request, output, targetId);
+  }
+
+  /** Moves a job to another target ({@link retargetJob}). */
+  retarget(id: Id<'job'>, targetId: string): Promise<Job> {
+    return retargetJob(this.store, id, targetId);
   }
 
   /**

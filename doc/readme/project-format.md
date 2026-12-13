@@ -64,8 +64,11 @@ Kind-specific:
   temp-file-and-rename writes, refuses paths escaping the project folder).
 - **What a job is for** is its `targetId` and capability: a shot's video or spoken line (`speech`), a scene's
   `music`, an entity's picture (`image`, its "look") or an entity's screen test (`video` targeting the entity, a
-  draft drawn from its look; not a take of any shot, never in the film). Using a look accepts that picture and makes it the entity's
-  only canonical sheet entry. A character's voice is a voice entity linked by `voiceId`: either a built-in voice
+  draft drawn from its look; not a take of any shot, never in the film). Using a picture accepts it and adds it to the entity's
+  canonical sheet; the first entry is the main picture (role face/place/prop), the others rank after every main picture
+  (role body/other). Files the person brings in are jobs of provider `import`, born `rendered`, so they are chosen and
+  deleted like made ones. Renaming keeps the old name in `aliases`; merging moves the other entity's jobs to the kept
+  one (`targetId`) and its names to `aliases`. A character's voice is a voice entity linked by `voiceId`: either a built-in voice
   (`providerVoice`), or a voice described in `style` whose chosen sample (an accepted speech job targeting the
   character) is its canonical sheet, with the sample's words in `sampleText`; the sample wins.
   `Scene.music` comes from `[[music: ...]]` notes; `RequestReference.label` names who a picture shows. All additive and
