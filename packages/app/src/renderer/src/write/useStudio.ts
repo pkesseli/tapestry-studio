@@ -1,6 +1,7 @@
 import type { Estimate, NewEntityInput, Quality, Workspace } from '@tapestry/core';
 import type { StudioState, TakeAction } from '@tapestry/service';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { plainError } from './failure-words';
 
 /** How long typing must pause before the screenplay is saved. */
 const SAVE_DELAY_MS = 500;
@@ -17,6 +18,8 @@ export interface Studio {
   saveStatus: SaveStatus;
   /** A problem to show the user, if the last action failed. */
   error: string | null;
+  /** Hides the error. */
+  clearError(): void;
   /**
    * Records an edit and schedules saving it.
    * @param next Complete new text.
@@ -86,6 +89,12 @@ export interface ShotActions {
    */
   stop(jobId: string): void;
   /**
+   * Deletes a take of any kind with its files.
+   * @param jobId The take.
+   * @param ask When set, the question to confirm first (for accepted work and the picture in use).
+   */
+  remove(jobId: string, ask?: string): void;
+  /**
    * Makes a reference picture of a character, place or prop.
    * @param entityId The entity.
    */
@@ -95,6 +104,11 @@ export interface ShotActions {
    * @param jobId The picture take.
    */
   useLook(jobId: string): void;
+  /**
+   * Stops using a picture as its entity's look; the picture stays.
+   * @param jobId The picture take.
+   */
+  dropLook(jobId: string): void;
   /**
    * Describes how a character, place or prop looks.
    * @param entityId The entity.
@@ -155,7 +169,7 @@ export function useStudio(initial: StudioState): Studio {
       setSaveStatus(latest.current === sent ? 'saved' : 'saving');
     } catch (cause) {
       setSaveStatus('failed');
-      setError(`Your changes could not be saved: ${(cause as Error).message}`);
+      setError(`Your changes could not be saved: ${plainError(cause)}`);
     }
   }, [adopt, initial.scriptPath]);
 
@@ -176,7 +190,7 @@ export function useStudio(initial: StudioState): Studio {
         setError(null);
         adopt(await window.tapestry.createEntity(input));
       } catch (cause) {
-        setError((cause as Error).message);
+        setError(plainError(cause));
       }
     },
     [adopt],
@@ -186,7 +200,7 @@ export function useStudio(initial: StudioState): Studio {
   const act = useCallback(
     (action: TakeAction) => {
       setError(null);
-      window.tapestry.act(action).then(adopt, (cause: Error) => setError(cause.message));
+      window.tapestry.act(action).then(adopt, (cause: unknown) => setError(plainError(cause)));
     },
     [adopt],
   );
@@ -198,8 +212,12 @@ export function useStudio(initial: StudioState): Studio {
     another: (jobId) => act({ kind: 'another', jobId }),
     retry: (jobId) => act({ kind: 'retry', jobId }),
     stop: (jobId) => act({ kind: 'stop', jobId }),
+    remove: (jobId, ask) => {
+      if (ask === undefined || window.confirm(ask)) act({ kind: 'delete', jobId });
+    },
     look: (entityId) => act({ kind: 'look', entityId }),
     useLook: (jobId) => act({ kind: 'use-look', jobId }),
+    dropLook: (jobId) => act({ kind: 'drop-look', jobId }),
     describe: (entityId, text) => act({ kind: 'describe', entityId, text }),
     voice: (entityId, voiceId) => act({ kind: 'voice', entityId, voiceId }),
     speech: (shotIds, again) => act({ kind: 'speech', shotIds, ...(again && { again }) }),
@@ -242,6 +260,7 @@ export function useStudio(initial: StudioState): Studio {
     text,
     saveStatus,
     error,
+    clearError: () => setError(null),
     edit,
     addEntity,
     workspace,

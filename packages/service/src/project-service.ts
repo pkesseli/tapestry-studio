@@ -360,10 +360,13 @@ export class ProjectService {
     );
     for (const artifact of await this.production.artifactsOf(queued))
       artifacts.set(artifact.id, artifact);
+    const gone = this.production.discarded;
     this.data = {
       ...this.data,
-      jobs: [...jobs.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
-      artifacts: [...artifacts.values()],
+      jobs: [...jobs.values()]
+        .filter((j) => !gone.has(j.id))
+        .sort((a, b) => (a.id < b.id ? -1 : 1)),
+      artifacts: [...artifacts.values()].filter((a) => !gone.has(a.jobId)),
     };
   }
 

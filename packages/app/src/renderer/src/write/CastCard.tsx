@@ -2,6 +2,7 @@ import { isLiveTake } from '@tapestry/core';
 import type { Entity } from '@tapestry/core';
 import type { MediaTake } from '@tapestry/service';
 import { mediaUrl } from '../../../shared/media-url';
+import { DeleteX } from '../DeleteX';
 import { KIND_LABEL } from './format';
 import { takeStatus } from './take-words';
 import type { Studio } from './useStudio';
@@ -41,6 +42,8 @@ export function CastCard({ entity, mentions, open, onToggle, studio }: CastCardP
   const pictures = state.media.filter(
     (m) => m.targetId === entity.id && m.capability === 'image' && isLiveTake(m.state),
   );
+  const attempts = state.media.filter((m) => m.targetId === entity.id && m.capability === 'image');
+  const failed = attempts.at(-1)?.state === 'failed' ? attempts.at(-1) : undefined;
   const making_ = pictures.some((p) => ['approved', 'queued', 'running'].includes(p.state));
   const now = useNow(making_);
   const description = entity.kind === 'character' ? entity.appearance : entity.description;
@@ -99,9 +102,32 @@ export function CastCard({ entity, mentions, open, onToggle, studio }: CastCardP
               {pictures.length === 0 ? 'Make a picture' : 'Make another picture'}
             </button>
             <span className="tiny muted">
-              The chosen picture is sent with every shot {entity.name} is in.
+              Click a picture to use it in every shot {entity.name} is in.
             </span>
           </div>
+          {failed && (
+            <div className="notice col" role="alert" style={{ gap: 6 }}>
+              <span className="small">
+                The last picture could not be made: {failed.error ?? 'no reason was given.'}
+              </span>
+              <div className="row" style={{ gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() => actions.retry(failed.jobId)}
+                >
+                  Try again
+                </button>
+                <button
+                  type="button"
+                  className="btn sm ghost"
+                  onClick={() => actions.remove(failed.jobId)}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          )}
           {pictures.length > 0 && (
             <div className="look-grid">
               {pictures.map((picture) => (
@@ -111,7 +137,20 @@ export function CastCard({ entity, mentions, open, onToggle, studio }: CastCardP
                   inUse={picture.path !== undefined && picture.path === look}
                   showTimes={making.showTimes}
                   now={now}
-                  onUse={() => actions.useLook(picture.jobId)}
+                  name={entity.name}
+                  onToggle={() =>
+                    picture.path !== undefined && picture.path === look
+                      ? actions.dropLook(picture.jobId)
+                      : actions.useLook(picture.jobId)
+                  }
+                  onDelete={() =>
+                    actions.remove(
+                      picture.jobId,
+                      picture.path !== undefined && picture.path === look
+                        ? `Delete the picture ${entity.name} is drawn from? Shots made from now on will not use it.`
+                        : undefined,
+                    )
+                  }
                 />
               ))}
             </div>
@@ -140,45 +179,60 @@ export function CastCard({ entity, mentions, open, onToggle, studio }: CastCardP
 }
 
 /**
- * One picture to choose from.
+ * One picture to choose from. Clicking it switches it on as the look (any other look goes off) or off again; the
+ * hover text says which. The red × deletes it, or stops it while it is being made.
  * @param props.picture The picture take.
+ * @param props.name Whose picture it is.
  * @param props.inUse Whether it is the entity's look.
  * @param props.showTimes Whether to say how long it takes.
  * @param props.now Current time, for the time left.
- * @param props.onUse Makes it the look.
+ * @param props.onToggle Makes it the look, or stops using it.
+ * @param props.onDelete Deletes it (stops it first while it is being made).
  */
 function LookChoice({
   picture,
+  name,
   inUse,
   showTimes,
   now,
-  onUse,
+  onToggle,
+  onDelete,
 }: {
   picture: MediaTake;
+  name: string;
   inUse: boolean;
   showTimes: boolean;
   now: number;
-  onUse(): void;
+  onToggle(): void;
+  onDelete(): void;
 }) {
   if (!picture.path) {
     return (
-      <div className="look-choice pending">
+      <div className="look-choice pending has-x">
         <span className="tiny">
           {takeStatus({ ...picture, shotId: picture.targetId, quality: 'final' }, now, showTimes)}
         </span>
+        <DeleteX label="Stop making this picture" onDelete={onDelete} />
       </div>
     );
   }
+  const action = inUse
+    ? `In use: ${name} is drawn from this picture in every shot. Click to stop using it.`
+    : `Click to use this picture for ${name} in every shot.`;
   return (
-    <div className="look-choice" data-in-use={inUse || undefined}>
-      <img src={mediaUrl(picture.path)} alt="" />
-      {inUse ? (
-        <span className="tiny bold">🔒 In use</span>
-      ) : (
-        <button type="button" className="btn sm" onClick={onUse}>
-          Use this one
-        </button>
-      )}
+    <div className="look-choice has-x" data-in-use={inUse || undefined}>
+      <button
+        type="button"
+        className="look-pick"
+        aria-pressed={inUse}
+        aria-label={inUse ? `Stop using this picture for ${name}` : `Use this picture for ${name}`}
+        title={action}
+        onClick={onToggle}
+      >
+        <img src={mediaUrl(picture.path)} alt="" />
+      </button>
+      <span className="tiny muted">{inUse ? '✓ In use' : ' '}</span>
+      <DeleteX label="Delete this picture" onDelete={onDelete} />
     </div>
   );
 }

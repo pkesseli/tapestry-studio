@@ -2,6 +2,7 @@ import { isLiveTake } from '@tapestry/core';
 import type { Capability } from '@tapestry/core';
 import type { MediaTake } from '@tapestry/service';
 import { mediaUrl } from '../../../shared/media-url';
+import { DeleteX } from '../DeleteX';
 import { takeStatus } from './take-words';
 import { useNow } from './useNow';
 
@@ -37,6 +38,8 @@ interface SoundRowProps {
   onMake(): void;
   /** Disabled with this reason, when it cannot be made. */
   blocked?: string;
+  /** Deletes a take (stops it first while it is being made); the one before it, if any, is used again. */
+  onDelete(jobId: string): void;
 }
 
 /**
@@ -51,11 +54,18 @@ export function SoundRow({
   againLabel,
   onMake,
   blocked,
+  onDelete,
 }: SoundRowProps) {
   const now = useNow(take?.state === 'running');
   const busy = take !== undefined && ['approved', 'queued', 'running'].includes(take.state);
   return (
-    <div className="col sound-row" style={{ gap: 4 }}>
+    <div className="col sound-row has-x" style={{ gap: 4 }}>
+      {take && (
+        <DeleteX
+          label={busy ? `Stop making this (${label})` : `Delete this (${label})`}
+          onDelete={() => onDelete(take.jobId)}
+        />
+      )}
       <span className="tiny muted">{label}</span>
       {take?.path && take.state !== 'failed' && (
         <audio controls src={mediaUrl(take.path)} preload="none" aria-label={label} />

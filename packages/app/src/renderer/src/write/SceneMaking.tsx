@@ -112,6 +112,7 @@ export function SceneMaking({
           makeLabel="Make the music"
           againLabel="Make other music"
           onMake={() => actions.music(scene.id)}
+          onDelete={(jobId) => actions.remove(jobId)}
         />
       ) : (
         <div className="row wrap" style={{ gap: 6 }}>

@@ -2,6 +2,7 @@ import type { SceneClip } from '@tapestry/service';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mediaUrl } from '../../../shared/media-url';
 import { ContextMenu } from '../ContextMenu';
+import { DeleteX } from '../DeleteX';
 import type { MenuItem } from '../ContextMenu';
 import { footageSummary } from './footage';
 import type { SceneFootage } from './footage';
@@ -98,12 +99,15 @@ function SceneButton({
   active,
   onChoose,
   onMenu,
+  onDelete,
 }: {
   entry: IndexedScene;
   footage: SceneFootage | undefined;
   active: boolean;
   onChoose(scene: SceneItem): void;
   onMenu(x: number, y: number): void;
+  /** Asks to delete the scene (its text, with a confirmation). */
+  onDelete(): void;
 }) {
   const { item } = entry;
   const wrap = useRef<HTMLDivElement>(null);
@@ -113,7 +117,7 @@ function SceneButton({
   }, [active]);
   return (
     <div
-      className="scene-wrap"
+      className="scene-wrap has-x"
       ref={wrap}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -137,6 +141,7 @@ function SceneButton({
         )}
       </button>
       <MoreButton label={`Actions for scene ${item.number}`} onMenu={onMenu} />
+      <DeleteX label={`Delete scene ${item.number}`} onDelete={onDelete} />
     </div>
   );
 }
@@ -280,6 +285,11 @@ export function SceneList({
                   footage={footage[entry.index]}
                   active={entry.index === activeIndex}
                   onChoose={onChoose}
+                  onDelete={() =>
+                    sceneMenu(entry)
+                      .find((entryItem) => entryItem.danger)
+                      ?.onSelect()
+                  }
                   onMenu={(x, y) =>
                     setOpen({
                       x,

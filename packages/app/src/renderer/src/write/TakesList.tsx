@@ -1,6 +1,7 @@
 import { isLiveTake } from '@tapestry/core';
 import type { ShotTake } from '@tapestry/service';
 import { mediaUrl } from '../../../shared/media-url';
+import { DeleteX } from '../DeleteX';
 import { planWords, takeStatus } from './take-words';
 import type { MakingSettings, ShotActions } from './useStudio';
 import { useNow } from './useNow';
@@ -59,7 +60,7 @@ export function TakesList({ shotId, takes, making, viewing, onView, actions }: T
       )}
       {shown.map((take) => (
         <div
-          className="take"
+          className="take has-x"
           key={take.jobId}
           data-state={take.state}
           data-viewing={viewing === take.jobId || undefined}
@@ -70,6 +71,7 @@ export function TakesList({ shotId, takes, making, viewing, onView, actions }: T
                 type="button"
                 className="take-thumb"
                 aria-label="Show this take in the player"
+                title="Show this take in the player"
                 aria-pressed={viewing === take.jobId}
                 onClick={() => onView(take.jobId)}
               >
@@ -86,6 +88,19 @@ export function TakesList({ shotId, takes, making, viewing, onView, actions }: T
               {takeStatus(take, now, showTimes)}
             </span>
           </div>
+          {!STOPPABLE.includes(take.state) && (
+            <DeleteX
+              label={take.accepted ? 'Delete this take (it is in the film)' : 'Delete this take'}
+              onDelete={() =>
+                actions.remove(
+                  take.jobId,
+                  take.accepted
+                    ? 'Delete this accepted take? It leaves the film and its file is deleted.'
+                    : undefined,
+                )
+              }
+            />
+          )}
           <div className="row wrap" style={{ gap: 6 }}>
             {take.state === 'rendered' &&
               (acceptedOf(take) ? (
@@ -110,9 +125,6 @@ export function TakesList({ shotId, takes, making, viewing, onView, actions }: T
               <>
                 <button type="button" className="btn sm" onClick={() => actions.retry(take.jobId)}>
                   Try again
-                </button>
-                <button type="button" className="btn sm" onClick={() => actions.stop(take.jobId)}>
-                  Put aside
                 </button>
               </>
             )}

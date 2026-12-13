@@ -148,3 +148,50 @@ export function chooseVoice(context: ActionContext, characterId: string, voiceId
   });
   context.replaceEntity({ ...character, voiceId: voice.id as Id<'voc'> });
 }
+
+/**
+ * Deletes a take of any kind with its files, on the person's explicit request. A take still at work is stopped first;
+ * an accepted one is un-accepted first (the delete is the explicit decision the freeze rule asks for). A picture also
+ * leaves its entity's references, so no shot is sent a file that is gone.
+ * @param context What the actions need.
+ * @param job The take.
+ */
+export async function deleteTake(context: ActionContext, job: Job): Promise<void> {
+  if (['approved', 'queued', 'running'].includes(job.state))
+    await context.production.cancel(job.id);
+  if (job.request.capability === 'image') await forgetPicture(context, job);
+  if (job.state === 'accepted') await context.production.unaccept(job.id);
+  await context.production.discard(job.id);
+}
+
+/**
+ * Stops using a picture as its entity's look; the picture stays to choose again later. Shots made afterwards are sent
+ * no picture of the entity until another is chosen.
+ * @param context What the actions need.
+ * @param jobId The picture's job.
+ */
+export async function dropLook(context: ActionContext, jobId: string): Promise<void> {
+  const job = context.production.queue.get(jobId as Id<'job'>);
+  if (!job || job.request.capability !== 'image')
+    throw new Error('That picture does not exist any more');
+  await forgetPicture(context, job);
+  if (job.state === 'accepted') await context.production.unaccept(job.id);
+}
+
+/**
+ * Takes a picture's files out of its entity's references and look.
+ * @param context What the actions need.
+ * @param job The picture's job.
+ */
+async function forgetPicture(context: ActionContext, job: Job): Promise<void> {
+  const entity = context.data.entities.find((e) => e.id === job.targetId);
+  const paths = new Set(
+    (await context.production.artifactsOf([job])).flatMap((a) => a.files.map((f) => f.path)),
+  );
+  if (!entity || !entity.references.some((ref) => paths.has(ref.path))) return;
+  context.replaceEntity({
+    ...entity,
+    references: entity.references.filter((ref) => !paths.has(ref.path)),
+    canonicalSheet: entity.canonicalSheet.filter((path) => !paths.has(path)),
+  });
+}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { mediaUrl } from '../../shared/media-url';
 import type { FilmResult } from '../../shared/api';
 import { lengthWords } from './write/take-words';
+import { plainError } from './write/failure-words';
 
 /** Where putting the film together stands. */
 type Stage =
@@ -56,13 +57,13 @@ export function FilmButton() {
   const check = () =>
     window.tapestry.filmPlan().then(
       (plan) => setStage({ step: 'check', plan }),
-      (cause: Error) => setStage({ step: 'failed', reason: cause.message }),
+      (cause: unknown) => setStage({ step: 'failed', reason: plainError(cause) }),
     );
   const make = () => {
     setStage({ step: 'making', done: 0, total: 1 });
     window.tapestry.makeFilm().then(
       (film) => setStage({ step: 'ready', film }),
-      (cause: Error) => setStage({ step: 'failed', reason: cause.message }),
+      (cause: unknown) => setStage({ step: 'failed', reason: plainError(cause) }),
     );
   };
   const close = () => setStage({ step: 'idle' });

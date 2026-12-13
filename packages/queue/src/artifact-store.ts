@@ -34,6 +34,19 @@ export class ArtifactStore {
   }
 
   /**
+   * Deletes an artifact's files and record. Refused while it is accepted (frozen).
+   * @param id Artifact id.
+   * @throws {FrozenArtifactError} When the artifact is accepted.
+   */
+  async remove(id: Id<'art'>): Promise<void> {
+    const artifact = await this.load(id);
+    if (!artifact) return;
+    if (artifact.accepted) throw new FrozenArtifactError(id);
+    for (const file of artifact.files) await this.fs.remove(file.path);
+    await this.fs.remove(artifactFile(id));
+  }
+
+  /**
    * Throws when an artifact is frozen.
    * @param id Artifact id.
    * @throws {FrozenArtifactError} When the artifact exists and is accepted.

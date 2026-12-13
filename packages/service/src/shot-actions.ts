@@ -3,7 +3,15 @@ import type { Entity, Id, Job, ProjectData, Quality } from '@tapestry/core';
 import type { ProviderManifest } from '@tapestry/providers';
 import { composeShot } from './compose';
 import { VOICES } from './compose-media';
-import { chooseVoice, startLook, startMusic, startSpeech, useLook } from './media-actions';
+import {
+  chooseVoice,
+  startLook,
+  startMusic,
+  startSpeech,
+  useLook,
+  deleteTake,
+  dropLook,
+} from './media-actions';
 import type { Production } from './production';
 
 /** What the shot actions need from the service. */
@@ -43,10 +51,14 @@ export type TakeAction =
   | { kind: 'retry'; jobId: string }
   /** Stop a take that is waiting or being made, or put a failed one aside. */
   | { kind: 'stop'; jobId: string }
+  /** Delete a take and its files, whatever it is (shot, picture, line, music); accepted ones only by this explicit step. */
+  | { kind: 'delete'; jobId: string }
   /** Make a reference picture of a character, place or prop. */
   | { kind: 'look'; entityId: string }
   /** Make a finished picture the look of its entity. */
   | { kind: 'use-look'; jobId: string }
+  /** Stop using a picture as its entity's look (the picture stays). */
+  | { kind: 'drop-look'; jobId: string }
   /** Read the lines of the given shots aloud (shots that are not lines are skipped); `again` reads them anew. */
   | { kind: 'speech'; shotIds: string[]; again?: boolean }
   /** Make a scene's music from its `[[music: ...]]` note. */
@@ -106,10 +118,12 @@ export function parseTakeAction(value: unknown): TakeAction | undefined {
       if (v['replace'] !== undefined && typeof v['replace'] !== 'boolean') return undefined;
       return { kind: 'accept', jobId, ...(v['replace'] === true && { replace: true }) };
     case 'use-look':
+    case 'drop-look':
     case 'final':
     case 'another':
     case 'retry':
     case 'stop':
+    case 'delete':
       return { kind: v['kind'], jobId };
     default:
       return undefined;
@@ -135,6 +149,8 @@ export async function runAction(context: ActionContext, action: TakeAction): Pro
       return startLook(context, action.entityId);
     case 'use-look':
       return useLook(context, action.jobId);
+    case 'drop-look':
+      return dropLook(context, action.jobId);
     case 'speech':
       return startSpeech(context, action.shotIds, action.again === true);
     case 'music':
@@ -166,6 +182,9 @@ export async function runAction(context: ActionContext, action: TakeAction): Pro
       return;
     case 'stop':
       await context.production.cancel(requireJob(context, action.jobId).id);
+      return;
+    case 'delete':
+      await deleteTake(context, requireJob(context, action.jobId));
       return;
   }
 }

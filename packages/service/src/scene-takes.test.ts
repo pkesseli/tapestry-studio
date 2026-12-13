@@ -118,7 +118,7 @@ test('actions from outside are checked before anything runs', () => {
   });
   expect(parseTakeAction({ kind: 'make', shotIds: ['sht_1'], quality: 'best' })).toBeUndefined();
   expect(parseTakeAction({ kind: 'make', shotIds: 'sht_1', quality: 'final' })).toBeUndefined();
-  expect(parseTakeAction({ kind: 'delete', jobId: 'job_1' })).toBeUndefined();
+  expect(parseTakeAction({ kind: 'erase-everything', jobId: 'job_1' })).toBeUndefined();
   expect(parseTakeAction({ kind: 'stop', jobId: 42 })).toBeUndefined();
   expect(parseTakeAction(null)).toBeUndefined();
 });

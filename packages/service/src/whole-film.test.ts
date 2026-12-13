@@ -109,3 +109,80 @@ test('unknown voices and empty descriptions are refused at the boundary', async 
     again: true,
   });
 });
+
+test('a job left as a draft for a free provider (its approval was never saved) starts when the project opens', async () => {
+  const fs = new MemoryFs();
+  const service = await open(fs);
+  const state = await service.createEntity({ kind: 'character', name: 'Maria' });
+  const maria = state.entities.find((e) => e.name === 'Maria');
+  await service.act({ kind: 'look', entityId: maria?.id ?? '' });
+  await service.waitUntilIdle();
+  const [made] = (await loadProject(fs)).jobs;
+  if (!made) throw new Error('no job');
+  const leftId = `${made.id.slice(0, -1)}${made.id.endsWith('Z') ? 'Y' : 'Z'}`;
+  const left = {
+    ...made,
+    id: leftId,
+    state: 'draft',
+    artifactIds: [],
+    history: made.history.slice(0, 1),
+  };
+  await fs.writeText(`jobs/${leftId}.json`, JSON.stringify(left));
+
+  const reopened = await open(fs);
+  await reopened.waitUntilIdle();
+  expect(reopened.state().media.find((m) => m.jobId === leftId)?.state).toBe('rendered');
+});
+
+test('any take can be deleted with its files; the picture in use also leaves the cast', async () => {
+  const fs = new MemoryFs();
+  const service = await open(fs);
+  const state = await service.createEntity({ kind: 'character', name: 'Maria' });
+  const maria = state.entities.find((e) => e.name === 'Maria');
+  if (!maria) throw new Error('no Maria');
+  await service.act({ kind: 'look', entityId: maria.id });
+  await service.waitUntilIdle();
+  const look = service.state().media.find((m) => m.targetId === maria.id);
+  if (!look?.path) throw new Error('no look');
+  await service.act({ kind: 'use-look', jobId: look.jobId });
+  expect(await fs.exists(look.path)).toBe(true);
+
+  await service.act({ kind: 'delete', jobId: look.jobId });
+  const after = service.state();
+  expect(after.media.filter((m) => m.targetId === maria.id)).toEqual([]);
+  expect(after.entities.find((e) => e.id === maria.id)).toMatchObject({
+    references: [],
+    canonicalSheet: [],
+  });
+  expect(await fs.exists(look.path)).toBe(false);
+  expect((await loadProject(fs)).jobs).toEqual([]);
+
+  // A shot's accepted take goes too, when the person asks.
+  const shot = after.scenes[0]?.shots[0];
+  await service.act({ kind: 'make', shotIds: [shot?.id ?? ''], quality: 'final' });
+  await service.waitUntilIdle();
+  const take = service.state().takes.find((t) => t.shotId === shot?.id);
+  await service.act({ kind: 'accept', jobId: take?.jobId ?? '' });
+  await service.act({ kind: 'delete', jobId: take?.jobId ?? '' });
+  expect(service.state().takes.find((t) => t.jobId === take?.jobId)).toBeUndefined();
+});
+
+test('a look can be switched off again; the picture stays to choose later', async () => {
+  const service = await open();
+  const state = await service.createEntity({ kind: 'character', name: 'Maria' });
+  const maria = state.entities.find((e) => e.name === 'Maria');
+  await service.act({ kind: 'look', entityId: maria?.id ?? '' });
+  await service.waitUntilIdle();
+  const look = service.state().media.find((m) => m.targetId === maria?.id);
+  await service.act({ kind: 'use-look', jobId: look?.jobId ?? '' });
+  await service.act({ kind: 'drop-look', jobId: look?.jobId ?? '' });
+  const after = service.state();
+  expect(after.entities.find((e) => e.id === maria?.id)).toMatchObject({
+    canonicalSheet: [],
+    references: [],
+  });
+  expect(after.media.find((m) => m.jobId === look?.jobId)).toMatchObject({
+    state: 'rendered',
+    accepted: false,
+  });
+});

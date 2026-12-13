@@ -39,6 +39,7 @@ import { activeShotIndex, shotViews } from './shots-view';
 import type { ShotView } from './shots-view';
 import { useRememberedPlace } from './useRememberedPlace';
 import { useStudio } from './useStudio';
+import { Problems } from './Problems';
 
 /** Approximate height of the add card, used to decide whether it fits below the name. */
 const CARD_HEIGHT = 360;
@@ -300,11 +301,7 @@ export function WriteSection({ initial }: { initial: StudioState }) {
             </div>
           </details>
         </div>
-        {studio.error && (
-          <div className="notice" role="alert">
-            {studio.error}
-          </div>
-        )}
+        <Problems studio={studio} />
         <div
           className="paper"
           style={{ padding: '32px 48px' }}

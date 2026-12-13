@@ -8,6 +8,7 @@ export type Actor = 'user' | 'system' | 'provider';
 /** What subscribers are told about. */
 export type QueueEvent =
   | { type: 'job-changed'; job: Job }
+  | { type: 'job-removed'; jobId: Id<'job'> }
   | { type: 'progress'; jobId: Id<'job'>; progress: number }
   | { type: 'idle' };
 
@@ -105,6 +106,16 @@ export class JobStore {
     this.jobs.set(job.id, parsed.data);
     this.emit({ type: 'job-changed', job: parsed.data });
     return parsed.data;
+  }
+
+  /**
+   * Deletes a job's file and forgets it.
+   * @param id Job id.
+   */
+  async remove(id: Id<'job'>): Promise<void> {
+    await this.fs.remove(jobFile(id));
+    this.jobs.delete(id);
+    this.emit({ type: 'job-removed', jobId: id });
   }
 
   /**

@@ -8,6 +8,7 @@ import type { Spend } from './budget';
 import { hashJson } from './hash';
 import { JobStore } from './job-store';
 import type { QueueEvent } from './job-store';
+import { discardJob } from './discard';
 import { QueueError, assertTransition } from './transitions';
 
 export type { QueueEvent } from './job-store';
@@ -81,10 +82,7 @@ export class JobQueue {
     return this.store.list();
   }
 
-  /**
-   * Looks up a job.
-   * @param id Job id.
-   */
+  /** Looks up a job by id. */
   get(id: Id<'job'>): Job | undefined {
     return this.store.get(id);
   }
@@ -94,11 +92,7 @@ export class JobQueue {
     return computeSpend(this.list(), this.options.budget);
   }
 
-  /**
-   * Subscribes to queue events.
-   * @param listener Called synchronously for every event.
-   * @returns A function that unsubscribes.
-   */
+  /** Subscribes to queue events (called synchronously); returns a function that unsubscribes. */
   subscribe(listener: (event: QueueEvent) => void): () => void {
     return this.store.subscribe(listener);
   }
@@ -218,6 +212,11 @@ export class JobQueue {
     );
     await this.store.move(job, 'redone', 'user', `Replaced by ${next.id}`);
     return next;
+  }
+
+  /** Deletes a job that is neither at work nor accepted, with its results ({@link discardJob}). */
+  discard(id: Id<'job'>): Promise<void> {
+    return discardJob(this.store, this.artifacts, id);
   }
 
   /**

@@ -44,10 +44,24 @@ test('the whole film: a cast with a look and a voice, a scene with its lines and
     .getByPlaceholder(/Age, build, face/)
     .fill('A ferry captain in her fifties, grey braid');
   await panel.getByRole('button', { name: 'Make a picture' }).click();
-  await panel.getByRole('button', { name: 'Use this one' }).first().click();
-  await expect(panel.getByText('🔒 In use')).toBeVisible();
+  await panel.getByRole('button', { name: 'Use this picture for Maria' }).first().click();
+  await expect(panel.getByText('✓ In use')).toBeVisible();
   await expect(panel.getByText(/No picture yet for Maria/)).toHaveCount(0);
   await panel.getByRole('combobox').selectOption('bf_emma');
+  // A second picture that is not wanted is deleted again.
+  await panel.getByRole('button', { name: 'Make another picture' }).click();
+  await expect(panel.locator('.look-choice')).toHaveCount(2);
+  await panel
+    .locator('.look-choice:not([data-in-use])')
+    .getByRole('button', { name: /^(Delete this picture|Stop making this picture)$/ })
+    .click();
+  await expect(panel.locator('.look-choice')).toHaveCount(1);
+  await expect(panel.getByText('✓ In use')).toBeVisible();
+  // Clicking the picture in use switches it off, and on again.
+  await panel.getByRole('button', { name: 'Stop using this picture for Maria' }).click();
+  await expect(panel.getByText(/No picture yet for Maria/)).toBeVisible();
+  await panel.getByRole('button', { name: 'Use this picture for Maria' }).click();
+  await expect(panel.getByText('✓ In use')).toBeVisible();
   await snap(window, 'film-1-cast');
 
   // 2. The scene gets a music note, written into the script by the panel.

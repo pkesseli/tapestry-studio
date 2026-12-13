@@ -4,6 +4,7 @@
  */
 export * from './artifact-store';
 export * from './budget';
+export * from './discard';
 export * from './hash';
 export * from './job-store';
 export * from './queue';

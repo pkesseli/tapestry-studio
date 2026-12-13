@@ -234,6 +234,7 @@ export function ShotPanel({
           makeLabel="Read it aloud"
           againLabel="Read it again"
           onMake={() => shot.id && actions.speech([shot.id], true)}
+          onDelete={(jobId) => actions.remove(jobId)}
           {...(!shot.readable && {
             blocked: `Add ${shot.speaker ?? 'the speaker'} to the cast to hear this line.`,
           })}

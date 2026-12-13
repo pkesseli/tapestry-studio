@@ -17,6 +17,8 @@ export interface StartOptions {
  * (plan 09). The queue is the only writer of job and artifact files while the app runs.
  */
 export class Production {
+  /** Jobs deleted while the project is open, so a merged copy of the project can drop them too. */
+  readonly discarded = new Set<string>();
   /** The runner currently ticking the queue, if any. */
   private running: Promise<void> | undefined;
 
@@ -30,9 +32,28 @@ export class Production {
    */
   static async open(options: QueueOptions, onChange: () => void): Promise<Production> {
     const production = new Production(await JobQueue.open(options));
-    production.queue.subscribe((event) => event.type === 'job-changed' && onChange());
+    // Before subscribing: the service is not ready for change events until open returns.
+    await production.approveLeftDrafts((providerId) => options.registry.get(providerId)?.manifest);
+    production.queue.subscribe(
+      (event) => (event.type === 'job-changed' || event.type === 'job-removed') && onChange(),
+    );
     production.kick();
     return production;
+  }
+
+  /**
+   * Approves drafts for free providers. Such a job is approved the moment it is made, so a draft of one was left behind
+   * when the approval could not be saved (the app closed, or the file was held by OneDrive); nothing would ever start
+   * it, and it would wait as "Needs your approval" with no way to approve it.
+   * @param manifestOf The manifest of a provider, if it is known.
+   */
+  private async approveLeftDrafts(
+    manifestOf: (providerId: string) => ProviderManifest | undefined,
+  ): Promise<void> {
+    for (const job of this.queue.list()) {
+      const manifest = manifestOf(job.request.provider.providerId);
+      if (job.state === 'draft' && manifest && !manifest.paid) await this.queue.approve(job.id);
+    }
   }
 
   /** All jobs, oldest first. */
@@ -97,6 +118,15 @@ export class Production {
   async another(id: Id<'job'>, manifest: ProviderManifest): Promise<Job> {
     const next = await this.queue.redo(id);
     return manifest.paid ? next : this.approve(next.id);
+  }
+
+  /**
+   * Deletes a take and its files; it must be neither at work nor accepted.
+   * @param id Job id.
+   */
+  async discard(id: Id<'job'>): Promise<void> {
+    await this.queue.discard(id);
+    this.discarded.add(id);
   }
 
   /**
