@@ -38,6 +38,8 @@ export const SceneSchema = z.strictObject({
   description: z.string(),
   /** What the scene's music should be, from a `[[music: ...]]` note in the script; no note means no music. */
   music: z.string().optional(),
+  /** Which costume or time of day someone or something has here, from `[[look: Name = version]]` notes. */
+  looks: z.array(z.strictObject({ who: z.string().min(1), look: z.string().min(1) })).optional(),
   shots: z.array(ShotSchema),
 });
 

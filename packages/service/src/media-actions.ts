@@ -1,4 +1,4 @@
-import { isLiveTake } from '@tapestry/core';
+import { isLiveTake, versionNamed, versionsOf, withVersions } from '@tapestry/core';
 import type { Entity, FileRef, Id, Job } from '@tapestry/core';
 
 /** What a reference picture shows. */
@@ -75,6 +75,46 @@ export function arrangeSheet(entity: Entity, sheet: readonly string[], added?: s
 }
 
 /**
+ * The pictures a look is drawn from: the entity's usual ones, or one version's.
+ * @param entity The entity.
+ * @param version A costume or time of day; undefined for the usual look.
+ * @throws {Error} When the entity has no such version any more.
+ */
+function sheetOf(entity: Entity, version: string | undefined): readonly string[] {
+  if (version === undefined) return entity.canonicalSheet;
+  const found = versionNamed(entity, version);
+  if (!found) throw new Error(`${entity.name} has no "${version}" any more`);
+  return found.references.map((ref) => ref.path);
+}
+
+/**
+ * The entity with a look drawn from other pictures, main one first.
+ * @param entity The entity.
+ * @param version A costume or time of day; undefined for the usual look.
+ * @param sheet The pictures.
+ * @param added A picture to add to the references, if it is new.
+ */
+function withSheet(
+  entity: Entity,
+  version: string | undefined,
+  sheet: readonly string[],
+  added?: string,
+): Entity {
+  if (version === undefined) return arrangeSheet(entity, sheet, added);
+  const target = versionNamed(entity, version);
+  return withVersions(
+    entity,
+    versionsOf(entity).map((candidate) => {
+      if (candidate !== target) return candidate;
+      // A version's references are exactly its pictures in use, in order.
+      const all = arrangeSheet({ ...entity, references: candidate.references }, sheet, added);
+      const references = sheet.flatMap((path) => all.references.find((r) => r.path === path) ?? []);
+      return { ...candidate, references };
+    }),
+  );
+}
+
+/**
  * The picture file of a finished picture take of an entity, with the entity.
  * @param context What the actions need.
  * @param jobId The picture take.
@@ -105,10 +145,9 @@ async function pictureOf(
 export async function useLook(context: ActionContext, jobId: string): Promise<void> {
   const { job, entity, path } = await pictureOf(context, jobId);
   if (job.state !== 'accepted') await context.production.accept(job.id);
-  const sheet = entity.canonicalSheet.includes(path)
-    ? entity.canonicalSheet
-    : [...entity.canonicalSheet, path];
-  context.replaceEntity(arrangeSheet(entity, sheet, path));
+  const current = sheetOf(entity, job.request.variant);
+  const sheet = current.includes(path) ? current : [...current, path];
+  context.replaceEntity(withSheet(entity, job.request.variant, sheet, path));
 }
 
 /**
@@ -120,8 +159,8 @@ export async function useLook(context: ActionContext, jobId: string): Promise<vo
 export async function mainLook(context: ActionContext, jobId: string): Promise<void> {
   const { job, entity, path } = await pictureOf(context, jobId);
   if (job.state !== 'accepted') await context.production.accept(job.id);
-  const sheet = [path, ...entity.canonicalSheet.filter((p) => p !== path)];
-  context.replaceEntity(arrangeSheet(entity, sheet, path));
+  const sheet = [path, ...sheetOf(entity, job.request.variant).filter((p) => p !== path)];
+  context.replaceEntity(withSheet(entity, job.request.variant, sheet, path));
 }
 
 /**
@@ -208,8 +247,14 @@ async function forgetPicture(context: ActionContext, job: Job): Promise<void> {
   const paths = new Set(
     (await context.production.artifactsOf([job])).flatMap((a) => a.files.map((f) => f.path)),
   );
-  if (!entity || !entity.references.some((ref) => paths.has(ref.path))) return;
-  const rest = { ...entity, references: entity.references.filter((ref) => !paths.has(ref.path)) };
+  if (!entity) return;
+  const gone = (ref: FileRef) => paths.has(ref.path);
+  if (!entity.references.some(gone) && !versionsOf(entity).some((v) => v.references.some(gone)))
+    return;
+  const rest = withVersions(
+    { ...entity, references: entity.references.filter((ref) => !gone(ref)) },
+    versionsOf(entity).map((v) => ({ ...v, references: v.references.filter((r) => !gone(r)) })),
+  );
   context.replaceEntity(
     arrangeSheet(
       rest,

@@ -1463,3 +1463,9 @@ button.tab {
   background: #000;
   border-radius: 8px;
 }
+
+.version {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}

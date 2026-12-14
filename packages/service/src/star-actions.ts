@@ -1,4 +1,5 @@
-import type { Entity, GenerationRequest, Id } from '@tapestry/core';
+import { versionNamed, versionsOf, withVersions } from '@tapestry/core';
+import type { Entity, GenerationRequest, Id, Variant } from '@tapestry/core';
 import { lookText } from './compose-media';
 import { deleteTake } from './media-actions';
 import type { ActionContext } from './shot-actions';
@@ -162,6 +163,19 @@ export async function deleteStar(context: ActionContext, entityId: string): Prom
 }
 
 /**
+ * The costumes or times of day of two entities being merged: those of the same name become one.
+ * @param keep The one kept.
+ * @param other The one merged into it.
+ */
+function mergedVersions(keep: Entity, other: Entity): Variant[] {
+  const own = versionsOf(keep).map((version) => {
+    const twin = versionNamed(other, version.name);
+    return twin ? { ...version, references: [...version.references, ...twin.references] } : version;
+  });
+  return [...own, ...versionsOf(other).filter((v) => !versionNamed(keep, v.name))];
+}
+
+/**
  * Merges one entity into another of the same kind, for when the script used two names for the same person, place or
  * thing. Everything made of the other (pictures, samples, screen tests) moves to the one kept; its names become aliases,
  * so the script's mentions of either name point at the one kept. The kept one's look, description and voice win; the
@@ -193,6 +207,11 @@ export async function mergeStars(
     canonicalSheet: keep.canonicalSheet.length > 0 ? keep.canonicalSheet : other.canonicalSheet,
     notes: [keep.notes, other.notes].filter(Boolean).join('\n'),
   } as Entity;
+  const versions = withVersions(merged, mergedVersions(keep, other));
+  if (versions.kind === 'character' && merged.kind === 'character')
+    merged.wardrobe = versions.wardrobe;
+  if (versions.kind === 'location' && merged.kind === 'location')
+    merged.timeVariants = versions.timeVariants;
   if (merged.kind === 'character' && other.kind === 'character') {
     if (!merged.appearance) merged.appearance = other.appearance;
     if (!merged.voiceId && other.voiceId) merged.voiceId = other.voiceId;

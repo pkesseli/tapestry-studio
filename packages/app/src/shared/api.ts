@@ -77,6 +77,7 @@ export interface TapestryApi {
     entityId: string,
     use: 'picture' | 'voice',
     text?: string,
+    version?: string,
   ): Promise<StudioState | undefined>;
   /** What the film would be made of right now, and what is missing. */
   filmPlan(): Promise<FilmPlan>;

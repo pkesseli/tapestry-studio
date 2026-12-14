@@ -70,6 +70,7 @@ export function deriveScenes(
         .filter(Boolean)
         .join('\n\n'),
       ...musicOf(parsed),
+      ...looksOf(parsed),
       shots: deriveShots(parsed, mentions, old?.shots ?? [], ids),
     };
   });
@@ -85,6 +86,15 @@ function musicOf(scene: ParsedScene): { music?: string } {
     .map((note) => note.text)
     .join(' ');
   return text ? { music: text } : {};
+}
+
+/**
+ * What the scene's `[[look: ...]]` notes say; nothing when there is none.
+ * @param scene The parsed scene.
+ */
+function looksOf(scene: ParsedScene): { looks?: NonNullable<Scene['looks']> } {
+  const looks = scene.notes.flatMap((note) => note.look ?? []);
+  return looks.length > 0 ? { looks } : {};
 }
 
 /**

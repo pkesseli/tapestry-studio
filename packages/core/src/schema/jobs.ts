@@ -44,6 +44,8 @@ export const RequestReferenceSchema = z.strictObject({
  */
 export const GenerationRequestSchema = z.strictObject({
   capability: CapabilitySchema,
+  /** For a picture of an entity: the costume or time of day it shows; absent for the usual look. */
+  variant: z.string().min(1).optional(),
   /** Provider (and optionally model) chosen for this job. */
   provider: z.strictObject({ providerId: z.string().min(1), model: z.string().min(1).optional() }),
   prompt: z.string(),

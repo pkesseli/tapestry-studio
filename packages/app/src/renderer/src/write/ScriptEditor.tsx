@@ -36,6 +36,13 @@ export interface ScriptEditorHandle {
    */
   deleteRange(from: number, to: number): void;
   /**
+   * Replaces a stretch of text without moving the cursor or taking the focus (a choice made outside the editor).
+   * @param from Start offset.
+   * @param to End offset.
+   * @param text What goes there.
+   */
+  replaceRange(from: number, to: number, text: string): void;
+  /**
    * Inserts text and selects a part of it, so the user can type over a placeholder.
    * @param insertion What to insert and where.
    */
@@ -166,6 +173,12 @@ export const ScriptEditor = forwardRef<ScriptEditorHandle, ScriptEditorProps>(fu
     },
     posAtCoords(x, y) {
       return view.current?.posAtCoords({ x, y }) ?? null;
+    },
+    replaceRange(from, to, text) {
+      const editor = view.current;
+      if (!editor) return;
+      const end = Math.min(to, editor.state.doc.length);
+      editor.dispatch({ changes: { from: Math.min(from, end), to: end, insert: text } });
     },
     deleteRange(from, to) {
       const editor = view.current;

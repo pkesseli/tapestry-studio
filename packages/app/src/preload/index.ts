@@ -11,8 +11,8 @@ const api: TapestryApi = {
   saveWorkspace: (update) => ipcRenderer.invoke(IPC_CHANNELS.saveWorkspace, update),
   exportScript: (keepDirections) => ipcRenderer.invoke(IPC_CHANNELS.exportScript, keepDirections),
   act: (action) => ipcRenderer.invoke(IPC_CHANNELS.act, action),
-  importFile: (entityId, use, text) =>
-    ipcRenderer.invoke(IPC_CHANNELS.importFile, entityId, use, text),
+  importFile: (entityId, use, text, version) =>
+    ipcRenderer.invoke(IPC_CHANNELS.importFile, entityId, use, text, version),
   filmPlan: () => ipcRenderer.invoke(IPC_CHANNELS.filmPlan),
   makeFilm: () => ipcRenderer.invoke(IPC_CHANNELS.makeFilm),
   showFilm: (path) => ipcRenderer.invoke(IPC_CHANNELS.showFilm, path),

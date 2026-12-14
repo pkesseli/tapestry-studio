@@ -1,7 +1,8 @@
-import type { EntityKind, Scene } from '@tapestry/core';
+import type { Entity, EntityKind, Scene, SceneLooks } from '@tapestry/core';
 import { useState } from 'react';
 import { CastCard } from './CastCard';
 import { KIND_LABEL, displayName } from './format';
+import { SceneLook } from './SceneLook';
 import { newMusicInsertion } from './insertions';
 import type { Insertion } from './insertions';
 import { ShotPanel } from './ShotPanel';
@@ -55,6 +56,14 @@ interface InScenePanelProps {
    * @param insertion What to write where.
    */
   onInsert(insertion: Insertion): void;
+  /** What the scene's heading and notes say about looks. */
+  looks: SceneLooks;
+  /**
+   * Says which costume or time of day the scene uses.
+   * @param entity Who or what.
+   * @param version A version's name, `usual`, or undefined to say nothing.
+   */
+  onLook(entity: Entity, version: string | undefined): void;
   studio: Studio;
 }
 
@@ -72,7 +81,11 @@ function Group({
   open,
   onToggle,
   studio,
+  looks,
+  onLook,
 }: {
+  looks: SceneLooks;
+  onLook(entity: Entity, version: string | undefined): void;
   title: string;
   items: PresentEntity[];
   open: string | null;
@@ -91,7 +104,14 @@ function Group({
           open={open === entity.id}
           onToggle={() => onToggle(entity.id)}
           studio={studio}
-        />
+        >
+          <SceneLook
+            entity={entity}
+            scene={looks}
+            studio={studio}
+            onChoose={(version) => onLook(entity, version)}
+          />
+        </CastCard>
       ))}
     </div>
   );
@@ -111,11 +131,13 @@ export function InScenePanel({
   onAdd,
   saved,
   onInsert,
+  looks,
+  onLook,
   studio,
 }: InScenePanelProps) {
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
-  const group = { open, onToggle: toggle, studio };
+  const group = { open, onToggle: toggle, studio, looks, onLook };
   return (
     <aside className="aside" aria-label="In this scene">
       <div className="col" style={{ gap: 4 }}>

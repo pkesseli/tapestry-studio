@@ -54,6 +54,11 @@ three-column rhythm: a list, the work, the details.
   deleted with everything made of them, after a question that says what goes. The right column says whether it is
   ready for the film and where it appears; a scene there opens it in Write. Write and Library share one project state
   and Write stays mounted, so switching never loses the cursor or undo history.
+- **Costumes and times of day** (decided 2026-12-14): a character's costumes and a place's times of day are built in
+  the Library, each drawn from the main picture so the person or place stays the same. The script says which one a
+  scene uses: a place follows its heading (`- NIGHT` uses the version "night"); otherwise the "wears" / "Time at"
+  choice in the scene panel writes `[[look: Maria = Evening dress]]`, so nobody types it. A choice holds for that
+  scene only, never carried to the next: what a scene sends is readable in the scene itself.
 - **Anything made can be deleted** with the red × in its corner (shown on hover): pictures, takes, lines, music,
   scenes. Accepted work and the picture or voice in use ask first. Hover text says what a click does.
 - **Failures are said where they happen** and above the script, grouped by reason, with "Try again".

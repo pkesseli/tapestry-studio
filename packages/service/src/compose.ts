@@ -1,3 +1,4 @@
+import { dressed } from '@tapestry/core';
 import type {
   Entity,
   GenerationRequest,
@@ -73,7 +74,7 @@ function describe(entity: Entity): string {
  */
 export function composeShot(input: ComposeInput): ComposedShot {
   const { scene, shot, manifest } = input;
-  const present = entitiesFor(scene, shot, input.entities);
+  const present = entitiesFor(scene, shot, dressed(scene, input.entities));
   const lines = [
     shot.action,
     ...(shot.direction ? [`Direction: ${shot.direction}`] : []),

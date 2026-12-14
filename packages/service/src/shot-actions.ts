@@ -2,6 +2,7 @@ import { finalRequestFromDraft, isLiveTake, shotNeeds } from '@tapestry/core';
 import type { Entity, Id, Job, ProjectData, Quality } from '@tapestry/core';
 import type { ProviderManifest } from '@tapestry/providers';
 import { composeShot } from './compose';
+import { addVersion, deleteVersion, describeVersion, startVersionPicture } from './versions';
 import {
   deleteTake,
   dropLook,
@@ -58,6 +59,14 @@ export type TakeAction =
   | { kind: 'final'; jobId: string }
   /** Accept a finished take; with `replace`, another accepted take of the same shot and quality steps aside. */
   | { kind: 'accept'; jobId: string; replace?: boolean }
+  /** Add a costume or time of day: its name, and what is different about it. */
+  | { kind: 'add-version'; entityId: string; version: string; text: string }
+  /** Change what is different about a costume or time of day. */
+  | { kind: 'describe-version'; entityId: string; version: string; text: string }
+  /** Delete a costume or time of day with its pictures. */
+  | { kind: 'delete-version'; entityId: string; version: string }
+  /** Draw a picture of a costume or time of day from the main picture. */
+  | { kind: 'version-picture'; entityId: string; version: string }
   /** Reject a finished take and try again with a new seed. */
   | { kind: 'another'; jobId: string }
   /** Put a failed take back in the queue. */
@@ -154,6 +163,14 @@ export async function runAction(context: ActionContext, action: TakeAction): Pro
       return deleteStar(context, action.entityId);
     case 'merge':
       return mergeStars(context, action.entityId, action.otherId);
+    case 'add-version':
+      return addVersion(context, action.entityId, action.version, action.text);
+    case 'describe-version':
+      return describeVersion(context, action.entityId, action.version, action.text);
+    case 'delete-version':
+      return deleteVersion(context, action.entityId, action.version);
+    case 'version-picture':
+      return startVersionPicture(context, action.entityId, action.version);
     case 'describe': {
       const entity = context.data.entities.find((e) => e.id === action.entityId);
       if (!entity) throw new Error('That character, place or prop does not exist any more');

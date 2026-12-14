@@ -1,5 +1,5 @@
 import { isLiveTake } from '@tapestry/core';
-import type { Entity } from '@tapestry/core';
+import type { Entity, Variant } from '@tapestry/core';
 import type { MediaTake } from '@tapestry/service';
 import { mediaUrl } from '../../../shared/media-url';
 import { DeleteX } from '../DeleteX';
@@ -26,14 +26,15 @@ export function lookOf(entity: Entity): string | undefined {
  * @param props.studio State and actions.
  */
 export function LookSection({ entity, studio }: { entity: Entity; studio: Studio }) {
-  const { state, actions, making } = studio;
+  const { state, actions } = studio;
   const look = lookOf(entity);
-  const pictures = state.media.filter(
-    (m) => m.targetId === entity.id && m.capability === 'image' && isLiveTake(m.state),
+  const pictured = state.media.some(
+    (m) =>
+      m.targetId === entity.id &&
+      m.capability === 'image' &&
+      m.variant === undefined &&
+      isLiveTake(m.state),
   );
-  const attempts = state.media.filter((m) => m.targetId === entity.id && m.capability === 'image');
-  const failed = attempts.at(-1)?.state === 'failed' ? attempts.at(-1) : undefined;
-  const now = useNow(pictures.some((p) => ['approved', 'queued', 'running'].includes(p.state)));
   const description = entity.kind === 'character' ? entity.appearance : entity.description;
   return (
     <>
@@ -62,7 +63,7 @@ export function LookSection({ entity, studio }: { entity: Entity; studio: Studio
           className={`btn sm${look ? '' : ' primary'}`}
           onClick={() => actions.look(entity.id)}
         >
-          {pictures.length === 0 ? 'Make a picture' : 'Make another picture'}
+          {pictured ? 'Make another picture' : 'Make a picture'}
         </button>
         {look && (
           <button
@@ -86,6 +87,41 @@ export function LookSection({ entity, studio }: { entity: Entity; studio: Studio
       <span className="tiny muted">
         Click pictures to use them in every shot {entity.name} is in; the first is the main one.
       </span>
+      <PictureGrid entity={entity} studio={studio} />
+    </>
+  );
+}
+
+/**
+ * The pictures of an entity's usual look, or of one of its versions: click one to use it, click again to stop. The
+ * last attempt's failure is shown above them.
+ * @param props.entity The entity.
+ * @param props.studio State and actions.
+ * @param props.version The costume or time of day; absent for the usual look.
+ */
+export function PictureGrid({
+  entity,
+  studio,
+  version,
+}: {
+  entity: Entity;
+  studio: Studio;
+  version?: Variant | undefined;
+}) {
+  const { state, actions, making } = studio;
+  const sheet = version ? version.references.map((ref) => ref.path) : entity.canonicalSheet;
+  const main = version ? sheet[0] : lookOf(entity);
+  const attempts = state.media.filter(
+    (m) =>
+      m.targetId === entity.id &&
+      m.capability === 'image' &&
+      m.variant?.toLowerCase() === version?.name.toLowerCase(),
+  );
+  const pictures = attempts.filter((m) => isLiveTake(m.state));
+  const failed = attempts.at(-1)?.state === 'failed' ? attempts.at(-1) : undefined;
+  const now = useNow(pictures.some((p) => ['approved', 'queued', 'running'].includes(p.state)));
+  return (
+    <>
       {failed && (
         <div className="notice col" role="alert" style={{ gap: 6 }}>
           <span className="small">
@@ -107,31 +143,32 @@ export function LookSection({ entity, studio }: { entity: Entity; studio: Studio
       )}
       {pictures.length > 0 && (
         <div className="look-grid">
-          {pictures.map((picture) => (
-            <LookChoice
-              key={picture.jobId}
-              picture={picture}
-              inUse={picture.path !== undefined && entity.canonicalSheet.includes(picture.path)}
-              main={picture.path !== undefined && picture.path === look}
-              onMain={() => actions.mainLook(picture.jobId)}
-              showTimes={making.showTimes}
-              now={now}
-              name={entity.name}
-              onToggle={() =>
-                picture.path !== undefined && entity.canonicalSheet.includes(picture.path)
-                  ? actions.dropLook(picture.jobId)
-                  : actions.useLook(picture.jobId)
-              }
-              onDelete={() =>
-                actions.remove(
-                  picture.jobId,
-                  picture.path !== undefined && entity.canonicalSheet.includes(picture.path)
-                    ? `Delete a picture ${entity.name} is drawn from? Shots made from now on will not use it.`
-                    : undefined,
-                )
-              }
-            />
-          ))}
+          {pictures.map((picture) => {
+            const inUse = picture.path !== undefined && sheet.includes(picture.path);
+            return (
+              <LookChoice
+                key={picture.jobId}
+                picture={picture}
+                inUse={inUse}
+                main={picture.path !== undefined && picture.path === main}
+                onMain={() => actions.mainLook(picture.jobId)}
+                showTimes={making.showTimes}
+                now={now}
+                name={version ? `${entity.name} (${version.name})` : entity.name}
+                onToggle={() =>
+                  inUse ? actions.dropLook(picture.jobId) : actions.useLook(picture.jobId)
+                }
+                onDelete={() =>
+                  actions.remove(
+                    picture.jobId,
+                    inUse
+                      ? `Delete a picture ${entity.name} is drawn from? Shots made from now on will not use it.`
+                      : undefined,
+                  )
+                }
+              />
+            );
+          })}
         </div>
       )}
     </>

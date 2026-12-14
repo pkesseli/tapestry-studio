@@ -23,6 +23,7 @@ export function parseTakeAction(value: unknown): TakeAction | undefined {
   const isId = (id: unknown): id is string => typeof id === 'string' && id.length > 0;
   const ids = (list: unknown): list is string[] =>
     Array.isArray(list) && list.length <= MAX_SHOTS && list.every(isId);
+  const isVersion = (name: unknown): name is string => isId(name) && name.length <= MAX_NAME;
   switch (v['kind']) {
     case 'speech':
       if (!ids(v['shotIds']) || (v['again'] !== undefined && typeof v['again'] !== 'boolean'))
@@ -46,6 +47,19 @@ export function parseTakeAction(value: unknown): TakeAction | undefined {
         typeof v['text'] === 'string' &&
         v['text'].length <= MAX_SCREEN_TEST_TEXT
         ? { kind: 'screen-test', entityId: v['entityId'], text: v['text'] }
+        : undefined;
+    case 'add-version':
+    case 'describe-version':
+      return isId(v['entityId']) &&
+        isVersion(v['version']) &&
+        typeof v['text'] === 'string' &&
+        v['text'].length <= MAX_TEXT
+        ? { kind: v['kind'], entityId: v['entityId'], version: v['version'], text: v['text'] }
+        : undefined;
+    case 'delete-version':
+    case 'version-picture':
+      return isId(v['entityId']) && isVersion(v['version'])
+        ? { kind: v['kind'], entityId: v['entityId'], version: v['version'] }
         : undefined;
     case 'rename':
       return isId(v['entityId']) && typeof v['name'] === 'string' && v['name'].length <= MAX_NAME

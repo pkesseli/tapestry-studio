@@ -11,10 +11,11 @@ reels there.
   brought in. Voice: described, built-in, or an own recording with its words.
 - Screen tests from the pictures in use, "Keep in the reel", "Play the reel".
 - Rename (old name stays an alias), merge ("the same as"), delete with everything made of it.
+- Costumes and times of day (2026-12-14), chosen per scene by heading or `[[look: ...]]` note.
 - Right column: ready for the film, and the scenes it appears in (open in Write).
 
 ## Remaining steps
-1. Wardrobe/time variants, notes, editing aliases directly; drag-drop import.
+1. Notes, editing aliases directly, drag-drop import; screen tests in a chosen costume; renaming a costume.
 2. Lip-synced screen tests once audio-to-video works on the Mac (plan 09d, step 6).
 3. Instrument entities: name, family, timbre description, optional sample (stub until plan 14; works with mock).
 4. Renaming in the script too (today the old name stays as an alias), as an explicit choice.

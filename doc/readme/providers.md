@@ -110,8 +110,8 @@ reference pictures (plan 07). The Mac stays a shared computer: the server only r
   FLUX.2 klein (`mflux-generate-flux2-edit --image-paths`) draws the first frame from up to three pictures, and LTX
   starts from it (`generate --distilled --image <file> 0 1.0`). Both flags are from the tools' docs (ltx-2-mlx CLI on
   main, mflux README on main), UNVERIFIED on the Mac: mflux 0.24.0 may predate the edit command. Without it the server
-  says so and renders from text. The Library's angles use the same edit command as a picture runner
-  (`flux2-klein-edit`, for picture requests with references), equally UNVERIFIED; without it, angles fail and say why.
+  says so and renders from text. The Library's angles and costume pictures use the same edit command as a picture runner
+  (`flux2-klein-edit`, for picture requests with references), equally UNVERIFIED; without it, they fail and say why.
 - **Lip sync:** ltx-2-mlx has `a2v` (video conditioned on given audio, with a start image), documented as "dev +
   CFG"; whether it works with the distilled int4 pack is UNVERIFIED. Until then a spoken line (Kokoro) is laid over the
   shot's video, whose own sound is dropped; the last frame is held when the line is longer than the clip.

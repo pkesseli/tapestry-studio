@@ -64,6 +64,8 @@ export interface MediaTake {
   state: JobState;
   accepted: boolean;
   sample: boolean;
+  /** For a picture: the costume or time of day it shows; absent for the usual look. */
+  variant?: string;
   /** Project-relative path of the file, once there is one. */
   path?: string;
   mediaType?: MediaType;
@@ -184,6 +186,7 @@ export function mediaTakesOf(data: ProjectData): MediaTake[] {
         state: job.state,
         accepted: job.state === 'accepted' || job.state === 'enhanced',
         sample: SAMPLE_PROVIDER_IDS.includes(job.request.provider.providerId),
+        ...(job.request.variant !== undefined && { variant: job.request.variant }),
         ...(file && { path: file.path, mediaType: file.mediaType }),
         ...(job.error && { error: job.error.message }),
         createdAt: job.createdAt,

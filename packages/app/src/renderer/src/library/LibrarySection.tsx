@@ -8,6 +8,7 @@ import type { Studio } from '../write/useStudio';
 import { Problems } from '../write/Problems';
 import { ScreenTests } from './ScreenTests';
 import { StarHeader } from './StarHeader';
+import { Versions } from './Versions';
 import { appearancesOf, matches, needsOf } from './usage';
 
 /** The groups of the list, in order, with the kind each holds. */
@@ -214,6 +215,7 @@ function StarWork({ entity, studio }: { entity: Entity; studio: Studio }) {
         <h2 className="h2">Look</h2>
         <LookSection entity={entity} studio={studio} />
       </section>
+      <Versions entity={entity} studio={studio} />
       {entity.kind === 'character' && (
         <section className="col star-part cast-body" style={{ gap: 8 }} aria-label="Voice">
           <h2 className="h2">Voice</h2>

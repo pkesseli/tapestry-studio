@@ -22,6 +22,8 @@ export const VariantSchema = z.strictObject({
   references: z.array(FileRefSchema),
 });
 
+export type Variant = z.infer<typeof VariantSchema>;
+
 /** A person or creature in the story. */
 export const CharacterSchema = z.strictObject({
   ...entityBase,

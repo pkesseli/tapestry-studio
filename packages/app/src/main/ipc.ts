@@ -63,10 +63,12 @@ export function registerIpc(service: ProjectService): void {
   });
   ipcMain.handle(
     IPC_CHANNELS.importFile,
-    async (_event, entityId: unknown, use: unknown, text: unknown) => {
+    async (_event, entityId: unknown, use: unknown, text: unknown, version: unknown) => {
       if (typeof entityId !== 'string' || (use !== 'picture' && use !== 'voice'))
         throw new Error('Invalid import');
       if (text !== undefined && (typeof text !== 'string' || text.length > 1000))
+        throw new Error('Invalid import');
+      if (version !== undefined && (typeof version !== 'string' || version.length > 200))
         throw new Error('Invalid import');
       // The file is chosen here, in the main process: the renderer never names a path to read.
       const result = await dialog.showOpenDialog({
@@ -86,6 +88,7 @@ export function registerIpc(service: ProjectService): void {
         fileName: basename(file),
         bytes: new Uint8Array(await readFile(file)),
         ...(typeof text === 'string' && { text }),
+        ...(typeof version === 'string' && { version }),
       });
     },
   );

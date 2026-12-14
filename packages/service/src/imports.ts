@@ -1,3 +1,4 @@
+import { versionNamed } from '@tapestry/core';
 import type { GenerationRequest } from '@tapestry/core';
 import { IMPORT_PROVIDER_ID } from '@tapestry/queue';
 import type { ActionContext } from './shot-actions';
@@ -21,6 +22,8 @@ export interface ImportInput {
   bytes: Uint8Array;
   /** For a recording: the exact words said in it, which copying a voice needs. */
   text?: string;
+  /** For a picture: the costume or time of day it shows; absent for the usual look. */
+  version?: string;
 }
 
 /**
@@ -45,7 +48,11 @@ export async function importMedia(context: ActionContext, input: ImportInput): P
     throw new Error('Only characters have a voice');
   if (input.use === 'voice' && !text)
     throw new Error('Write the words said in the recording: copying a voice needs them');
+  const version = input.use === 'picture' ? input.version : undefined;
+  if (version !== undefined && !versionNamed(entity, version))
+    throw new Error(`${entity.name} has no "${version}" any more`);
   const request: GenerationRequest = {
+    ...(version !== undefined && { variant: version }),
     capability: input.use === 'picture' ? 'image' : 'speech',
     provider: { providerId: IMPORT_PROVIDER_ID },
     prompt: input.use === 'picture' ? `Your picture of ${entity.name}` : text,

@@ -175,7 +175,33 @@ export interface ShotActions {
    * @param use What the file is for.
    * @param text For a recording: the words said in it.
    */
-  importFile(entityId: string, use: 'picture' | 'voice', text?: string): void;
+  importFile(entityId: string, use: 'picture' | 'voice', text?: string, version?: string): void;
+  /**
+   * Adds a costume or time of day.
+   * @param entityId The character or place.
+   * @param version Its name.
+   * @param text What is different about it.
+   */
+  addVersion(entityId: string, version: string, text: string): void;
+  /**
+   * Changes what is different about a costume or time of day.
+   * @param entityId The character or place.
+   * @param version Its name.
+   * @param text The new description.
+   */
+  describeVersion(entityId: string, version: string, text: string): void;
+  /**
+   * Deletes a costume or time of day with its pictures.
+   * @param entityId The character or place.
+   * @param version Its name.
+   */
+  deleteVersion(entityId: string, version: string): void;
+  /**
+   * Draws a picture of a costume or time of day from the main picture.
+   * @param entityId The character or place.
+   * @param version Its name.
+   */
+  versionPicture(entityId: string, version: string): void;
   /**
    * Describes how a character, place or prop looks.
    * @param entityId The entity.
@@ -297,9 +323,14 @@ export function useStudio(initial: StudioState): Studio {
     rename: (entityId, name) => act({ kind: 'rename', entityId, name }),
     deleteStar: (entityId) => act({ kind: 'delete-star', entityId }),
     merge: (entityId, otherId) => act({ kind: 'merge', entityId, otherId }),
-    importFile: (entityId, use, text) => {
+    addVersion: (entityId, version, text) => act({ kind: 'add-version', entityId, version, text }),
+    describeVersion: (entityId, version, text) =>
+      act({ kind: 'describe-version', entityId, version, text }),
+    deleteVersion: (entityId, version) => act({ kind: 'delete-version', entityId, version }),
+    versionPicture: (entityId, version) => act({ kind: 'version-picture', entityId, version }),
+    importFile: (entityId, use, text, version) => {
       setError(null);
-      window.tapestry.importFile(entityId, use, text).then(
+      window.tapestry.importFile(entityId, use, text, version).then(
         (next) => next && adopt(next),
         (cause: unknown) => setError(plainError(cause)),
       );

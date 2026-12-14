@@ -10,6 +10,7 @@ export type { TakeAction } from './shot-actions';
 export * from './starter';
 export * from './compose-media';
 export * from './film';
+export * from './versions';
 export * from './voice-actions';
 export * from './screen-tests';
 export * from './star-actions';

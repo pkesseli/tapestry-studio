@@ -71,7 +71,9 @@ Kind-specific:
   one (`targetId`) and its names to `aliases`. A character's voice is a voice entity linked by `voiceId`: either a built-in voice
   (`providerVoice`), or a voice described in `style` whose chosen sample (an accepted speech job targeting the
   character) is its canonical sheet, with the sample's words in `sampleText`; the sample wins.
-  `Scene.music` comes from `[[music: ...]]` notes; `RequestReference.label` names who a picture shows. All additive and
+  Costumes (`wardrobe`) and times of day (`timeVariants`) are variants whose `references` are exactly their pictures
+  in use, main first; a picture job says which one it shows in `request.variant`, and `Scene.looks` holds the scene's
+  `[[look: Name = version]]` notes (`usual` = none). `Scene.music` comes from `[[music: ...]]` notes; `RequestReference.label` names who a picture shows. All additive and
   optional: format version 1, no migration.
 - **Drafts and finals (plan 09b).** `GenerationRequest.quality` is `draft` or `final` (absent means `final`, a direct
   render) and `Job.sourceJobId` names the accepted draft a final follows. Both are optional, so old projects load

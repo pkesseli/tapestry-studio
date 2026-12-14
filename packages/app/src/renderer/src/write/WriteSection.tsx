@@ -37,6 +37,7 @@ import {
 import type { SceneItem } from './scenes';
 import { activeShotIndex, shotViews } from './shots-view';
 import type { ShotView } from './shots-view';
+import { lookChange } from './look-notes';
 import { useRememberedPlace } from './useRememberedPlace';
 import type { Studio } from './useStudio';
 import { Problems } from './Problems';
@@ -133,6 +134,12 @@ export function WriteSection({
       activeScene ? contentsOf(activeScene, analysis.mentions, studio.state.entities) : NO_CONTENTS,
     [activeScene, analysis, studio.state.entities],
   );
+
+  const parsedScene = analysis.fountain?.scenes[activeIndex];
+  const sceneLooks = {
+    heading: parsedScene?.heading.text ?? '',
+    looks: parsedScene?.notes.flatMap((note) => note.look ?? []) ?? [],
+  };
 
   const under = mentionAt(analysis, cursor);
   const candidate = under && under.status === 'unresolved' ? under : undefined;
@@ -338,6 +345,11 @@ export function WriteSection({
         onAddLine={addLine}
         onAdd={(kind, name) => add(kind, name)}
         saved={savedScenes[activeIndex]}
+        looks={sceneLooks}
+        onLook={(entity, version) => {
+          const change = activeScene && lookChange(studio.text, activeScene, entity, version);
+          if (change) editor.current?.replaceRange(change.from, change.to, change.text);
+        }}
         onInsert={(insertion) => editor.current?.insertAt(insertion)}
         studio={studio}
       />

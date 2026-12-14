@@ -146,3 +146,50 @@ test('the Library: angles, a kept reel, your own photo and voice, rename, merge 
 
   await app.close();
 });
+
+test('costumes and times of day: made in the Library, chosen in the script', async () => {
+  test.setTimeout(120_000);
+  const project = mkdtempSync(join(tmpdir(), 'tapestry-e2e-'));
+  const { app, window } = await launch(project);
+
+  await window.getByRole('button', { name: 'Library', exact: true }).click();
+  const list = window.getByRole('complementary', { name: 'Library' });
+  await list.getByRole('button', { name: 'Add to Cast' }).click();
+  await list.getByRole('textbox', { name: 'Name of the new character' }).fill('Maria');
+  await list.getByRole('button', { name: 'Add', exact: true }).click();
+  const maria = window.getByRole('main', { name: 'Maria' });
+  const costumes = maria.getByRole('region', { name: 'Costumes' });
+
+  // A costume is drawn from her main picture, so there is none to make without one.
+  await costumes.getByRole('button', { name: 'Add a costume' }).click();
+  await costumes.getByRole('textbox', { name: 'Name of the costume' }).fill('Evening dress');
+  await costumes.getByRole('textbox', { name: 'What is different' }).fill('Dark green velvet');
+  await costumes.getByRole('button', { name: 'Add', exact: true }).click();
+  const dress = costumes.getByRole('group', { name: 'Evening dress' });
+  await expect(dress.getByRole('button', { name: 'Make a picture' })).toBeDisabled();
+  const look = maria.getByRole('region', { name: 'Look' });
+  await look.getByRole('button', { name: 'Make a picture' }).click();
+  await look.getByRole('button', { name: 'Use this picture for Maria' }).click();
+  await dress.getByRole('button', { name: 'Make a picture' }).click();
+  await dress.getByRole('button', { name: 'Use this picture for Maria (Evening dress)' }).click();
+  await expect(dress.getByText('✓ In use · main')).toBeVisible();
+  // Her usual look still has its own single picture.
+  await expect(look.locator('.look-choice')).toHaveCount(1);
+  if (SHOTS) {
+    await costumes.scrollIntoViewIfNeeded();
+    await window.screenshot({ path: join(SHOTS, 'library-3-costumes.png') });
+  }
+
+  // In the script, the first scene is told what she wears; the note can be taken back.
+  await window.getByRole('button', { name: 'Write', exact: true }).click();
+  const panel = window.getByRole('complementary', { name: 'In this scene' });
+  const script = window.getByRole('textbox', { name: 'Screenplay' });
+  await panel.getByRole('combobox', { name: 'Maria wears' }).selectOption('Evening dress');
+  await expect(script).toContainText('[[look: Maria = Evening dress]]');
+  await expect(panel.getByRole('combobox', { name: 'Maria wears' })).toHaveValue('Evening dress');
+  if (SHOTS) await window.screenshot({ path: join(SHOTS, 'library-4-scene.png') });
+  await panel.getByRole('combobox', { name: 'Maria wears' }).selectOption('');
+  await expect(script).not.toContainText('[[look:');
+
+  await app.close();
+});
